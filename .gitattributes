@@ -1,0 +1,8 @@
+* text=auto eol=lf
+# Preserve audited bytes and source hashes across Windows/Linux checkouts.
+LICENSE -text
+docs/UPSTREAM_README.md -text
+eval/corpus/** -text
+eval/dataset.jsonl -text
+eval/corpus_manifest.json -text
+eval/gold_review_receipt.json -text

@@ -1,0 +1,67 @@
+groups:
+  - name: tracemind-production
+    interval: 30s
+    rules:
+      - alert: TraceMindExporterUnavailable
+        expr: up{job="tracemind"} == 0 or absent(up{job="tracemind"})
+        for: 2m
+        labels: {severity: critical, service: tracemind}
+        annotations:
+          summary: TraceMind metrics exporter cannot be scraped
+          description: Check Prometheus target/network first; application availability is not proven by this alert alone.
+      - alert: TraceMindExporterRefreshStale
+        expr: time() - tracemind_exporter_refresh_timestamp_seconds{job="tracemind"} > 60
+        for: 2m
+        labels: {severity: critical, service: tracemind}
+        annotations:
+          summary: TraceMind exporter serves stale snapshots
+          description: The HTTP scrape can succeed while its refresh loop is stuck.
+      - alert: TraceMindDependencyUnavailable
+        expr: tracemind_dependency_up{job="tracemind"} == 0
+        for: 2m
+        labels: {severity: critical, service: tracemind}
+        annotations:
+          summary: 'TraceMind dependency {{ $labels.dependency }} is unavailable'
+          description: Inspect dependency connectivity and credentials without printing secrets; preserve shared services.
+      - alert: TraceMindApiSnapshotUnavailable
+        expr: tracemind_component_up{job="tracemind",component="api"} == 0 or absent(tracemind_component_up{job="tracemind",component="api"})
+        for: 2m
+        labels: {severity: critical, service: tracemind}
+        annotations:
+          summary: TraceMind API metric snapshot missing
+          description: Check API process, METRICS_ENABLED and matching Redis prefix; verify HTTPS health separately.
+      - alert: TraceMindWorkerHeartbeatUnavailable
+        expr: tracemind_component_up{job="tracemind",component="worker"} == 0 or absent(tracemind_component_up{job="tracemind",component="worker"})
+        for: 2m
+        labels: {severity: critical, service: tracemind}
+        annotations:
+          summary: TraceMind worker heartbeat missing
+          description: Check the existing worker and Redis; do not start a second consumer with an old image.
+      - alert: TraceMindQueuedJobDelayed
+        expr: tracemind_ingest_oldest_queued_seconds{job="tracemind"} > 300 and time() - tracemind_jobs_snapshot_timestamp_seconds{job="tracemind"} < 60
+        for: 3m
+        labels: {severity: warning, service: tracemind}
+        annotations:
+          summary: TraceMind oldest queued SQL job exceeds five minutes
+          description: Compare SQL jobs with broker depth and worker heartbeat; check provider and delivery failures before retrying.
+      - alert: TraceMindIngestFailures
+        expr: sum(increase(tracemind_ingest_executions_total{job="tracemind",result="failed"}[10m])) > 0
+        for: 1m
+        labels: {severity: warning, service: tracemind}
+        annotations:
+          summary: TraceMind ingestion execution failed
+          description: Inspect the safe job error code and dependency/provider status; avoid blind duplicate uploads.
+      - alert: TraceMindApiServerErrors
+        expr: (sum(rate(tracemind_http_requests_total{job="tracemind",component="api",status=~"5.."}[5m])) / clamp_min(sum(rate(tracemind_http_requests_total{job="tracemind",component="api"}[5m])), 0.001)) > 0.05 and sum(increase(tracemind_http_requests_total{job="tracemind",component="api"}[5m])) >= 20
+        for: 5m
+        labels: {severity: warning, service: tracemind}
+        annotations:
+          summary: TraceMind API five-minute server error ratio exceeds five percent
+          description: Threshold requires at least 20 observations; inspect health and safe trace IDs, not message bodies.
+      - alert: TraceMindReadLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(tracemind_http_request_seconds_bucket{job="tracemind",component="api",method="GET",route="/api/documents"}[5m]))) > 2 and sum(increase(tracemind_http_request_seconds_count{job="tracemind",component="api",method="GET",route="/api/documents"}[5m])) >= 20
+        for: 5m
+        labels: {severity: warning, service: tracemind}
+        annotations:
+          summary: TraceMind document-list GET p95 exceeds two seconds
+          description: This is a read-path threshold; it excludes SSE stream lifetime and does not measure RAG capacity.

@@ -1,0 +1,52 @@
+name: tracemind-metrics
+services:
+  exporter:
+    image: tracemind-ingest:20261101-i1
+    container_name: tracemind-metrics-exporter
+    command: ["/app/.venv/bin/python", "-m", "retrieval_graph.metrics_exporter"]
+    env_file: ./exporter.env
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    container_name: tracemind-prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=512MB"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:19090:9090"]
+    restart: unless-stopped
+    mem_limit: 384m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+  grafana:
+    image: grafana/grafana:13.3.0
+    container_name: tracemind-grafana
+    env_file: ./admin.env
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["${GRAFANA_BIND_HOST:-127.0.0.1}:3000:3000"]
+    restart: unless-stopped
+    mem_limit: 384m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+volumes:
+  prometheus-data:
+  grafana-data:

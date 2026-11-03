@@ -1,0 +1,22 @@
+name: tracemind-ingest
+services:
+  worker:
+    build:
+      context: ../..
+      dockerfile: deploy/worker/Dockerfile
+    image: tracemind-ingest:local
+    container_name: tracemind-ingest-worker
+    env_file:
+      - path: ${TRACEMIND_WORKER_ENV:-./worker.env}
+        required: true
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 1
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}

@@ -1,0 +1,894 @@
+{
+  "uid": "tracemind-overview",
+  "title": "知迹 · 运行总览",
+  "tags": [
+    "TraceMind",
+    "Agentic RAG"
+  ],
+  "timezone": "Asia/Shanghai",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "API 在线",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_component_up{component=\"api\"}",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "API单进程快照TTL45秒；关闭后最多45秒显示离线。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "离线",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "在线",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Worker 在线",
+      "type": "stat",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_component_up{component=\"worker\"}",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Linux父进程心跳TTL45秒。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "离线",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "在线",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "title": "采集器在线",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"tracemind\"}",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "离线",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "在线",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "title": "当前排队任务",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_ingest_jobs{status=\"queued\"} and on() (tracemind_dependency_up{dependency=\"mysql\"} == 1)",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "title": "最久排队时间",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_ingest_oldest_queued_seconds and on() (tracemind_dependency_up{dependency=\"mysql\"} == 1)",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Redis 队列消息",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_broker_queue_messages and on() (tracemind_dependency_up{dependency=\"redis\"} == 1)",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "含本项目优先级队列；不等同MySQL任务数。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 7,
+      "title": "API 请求量 / 分钟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(tracemind_http_requests_total[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "请求/分钟"
+        }
+      ],
+      "description": "按请求完成时间计数，流式请求包含整个SSE连接。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "API 失败比例（5xx）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "(sum(rate(tracemind_http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(tracemind_http_requests_total[5m])), 0.000001)",
+          "refId": "A",
+          "legendFormat": "5xx比例"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "问答 P95 延迟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(tracemind_http_request_seconds_bucket{route=~\"/api/chat.*\"}[5m])))",
+          "refId": "A",
+          "legendFormat": "问答P95"
+        }
+      ],
+      "description": "仅完成的HTTP问答请求；不是首Token延迟。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "模型 HTTP 尝试 / 分钟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (component,kind) (rate(tracemind_model_attempts_total[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "模型 HTTP 失败比例",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "(sum by (component,kind) (rate(tracemind_model_calls_total{result=\"failure\"}[5m])) or on(component,kind) (sum by (component,kind) (rate(tracemind_model_calls_total[5m])) * 0)) / clamp_min(sum by (component,kind) (rate(tracemind_model_calls_total[5m])), 0.000001)",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}"
+        }
+      ],
+      "description": "适配器HTTP结果；不代表回答语义质量。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "模型调用 P95 延迟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 16,
+        "y": 11,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,component,kind) (rate(tracemind_model_calls_seconds_bucket[5m])))",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}}"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "已知 Token / 分钟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (component,kind,direction) (rate(tracemind_tokens_total[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}} {{direction}}"
+        }
+      ],
+      "description": "只累计供应商已返回usage，不作账单费用。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "未知用量次数 / 分钟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (component,kind,direction) (rate(tracemind_usage_missing_total[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "{{component}} {{kind}} {{direction}}"
+        }
+      ],
+      "description": "未知usage不当作0 Token。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "后台任务当前记录",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_ingest_jobs and on() (tracemind_dependency_up{dependency=\"mysql\"} == 1)",
+          "refId": "A",
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "description": "当前MySQL记录数量，清理后会下降；不是历史累计完成数。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "后台导入执行 / 分钟",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 8,
+        "y": 25,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(tracemind_ingest_executions_total{component=\"worker\"}[5m])) * 60",
+          "refId": "A",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "title": "后台导入 P95 耗时",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 16,
+        "y": 25,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le,result) (rate(tracemind_ingest_execution_seconds_bucket{component=\"worker\"}[5m])))",
+          "refId": "A",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "title": "依赖健康",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "tracemind_dependency_up",
+          "refId": "A",
+          "legendFormat": "{{dependency}}"
+        }
+      ],
+      "description": "1正常，0不可用；只读探测，不调用模型。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "SQL 任务数据新鲜度",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "tracemind-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "time() - tracemind_jobs_snapshot_timestamp_seconds",
+          "refId": "A",
+          "legendFormat": "距上次成功采集"
+        }
+      ],
+      "description": "依赖故障时显示上次成功采集距今秒数。",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "description": "API与Worker计数仅为当前进程累计，重启可能归零；数据少于两个采样点或没有对应调用时图表为空。API/Worker离线以在线卡片为准。",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "15s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  }
+}

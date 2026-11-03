@@ -1,0 +1,7 @@
+services:
+  worker:
+    image: tracemind-ingest:20261101-i1
+    stop_grace_period: 5m
+    env_file:
+      - path: ${TRACEMIND_METRICS_WORKER_ENV:-../metrics/worker-metrics.env}
+        required: true

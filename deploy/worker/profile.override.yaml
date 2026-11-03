@@ -1,0 +1,6 @@
+services:
+  worker:
+    image: ${TRACEMIND_INGEST_IMAGE:-tracemind-ingest:20261102-k2}
+    stop_grace_period: 5m
+    environment:
+      METRICS_ENABLED: "true"

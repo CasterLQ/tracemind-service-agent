@@ -1,0 +1,83 @@
+{
+  "protocol_version": "c4-v1",
+  "synthetic_only": true,
+  "chunking": {
+    "chunk_size": 1000,
+    "chunk_overlap": 150,
+    "embedding_max_input_bytes": 3000
+  },
+  "splitter_version": "chars-v1",
+  "case_content_sha256": "830dbf27c27d0e44fbee36554c3e3332f8534b705e3314044483cfeecd0a76da",
+  "sources": [
+    {
+      "path": "corpus/access.md",
+      "file_sha256": "57378d4e2c1f5353ccc36c07b0baeeb329ade0392f66fd0d96e4a30fa76d2f5d",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "fef4a1f7798dd845d8d780a475e9bb4a27af8528689145fc04af6dcb64d1c8cb"
+    },
+    {
+      "path": "corpus/atlas.md",
+      "file_sha256": "2fae0b8991af6cc19caa96697305a704d6091b5cee6d17164dc0a79b9238a563",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "d81316f9b641a050bd7827e1888b6a8eb677485b5732fb775f79c73861f8061d"
+    },
+    {
+      "path": "corpus/backup.md",
+      "file_sha256": "561f0f60d4b1ff955e1e4e9f755fd2dfbaf5cb872a93d1d0467a02663897d72d",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "c8838536a95a900dbce66ea9b65683391d0bf1010c134d392942a81185e8dd88"
+    },
+    {
+      "path": "corpus/beacon.md",
+      "file_sha256": "1508fed3d5a31eca006583a8af7de0c2dd744ab4a76126f32a0651b5b2fae7af",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "1771794db1e09be7cb041719628d5efbcaef453941e2558ef660154a80f0cc3a"
+    },
+    {
+      "path": "corpus/devices.md",
+      "file_sha256": "3d4da3d5afb0b3e477ee1f40905df9882379cedc65d77c1cccc1632d1e4a162a",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "360c6990b99060d5a4ece0bd775ef2961f531b78f29f0b70766ccabcd7148c0d"
+    },
+    {
+      "path": "corpus/incidents.md",
+      "file_sha256": "2c209c18f1cf3ed672332a7d08c7c9c37a7fbf1989cd10fe81a3b89ff4c4b53e",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "4a197423e39f004d5d94055f27760ef3eb04141ccd338d242f2504e5f28ba7d0"
+    },
+    {
+      "path": "corpus/limits.md",
+      "file_sha256": "1c4b846e134c2b8611940e01889d132467f5796a4366122ab491c0bbffb580ee",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "90d3cd85ff5c691a6293384833697fb61529d4d20b303928458c12bc8369f61d"
+    },
+    {
+      "path": "corpus/network.md",
+      "file_sha256": "7090bdc65a6aad892910e6819d86eb47dbd72150f13e050d8ebb4ab4719541aa",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "35c97480662db1b9d3f4c5d1cb542d7916087001dcc0c962e5c422b935237b4a"
+    },
+    {
+      "path": "corpus/release.md",
+      "file_sha256": "430c2acf3c74c53fe1acdd73163613677cd10eaa470aa17a071b2200724b6bbf",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "ede02c4e98983ce0217c3c6c6ffdb29d62bbd06c27f861fc6e8cff065cb8dbf8"
+    },
+    {
+      "path": "corpus/sensors.md",
+      "file_sha256": "d57b9ba6a1c8860cdda87f022b0120460fe25f400c6f746ccf550d3ff06bb660",
+      "page_number": null,
+      "chunk_index": 0,
+      "text_sha256": "3f4ba9b6a93ba6310958b7ab8f77b358df85ad99a72a85c3ec5e60f2e5c63422"
+    }
+  ]
+}

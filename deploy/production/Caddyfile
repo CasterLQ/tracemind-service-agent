@@ -1,0 +1,19 @@
+{
+	admin off
+	auto_https disable_redirects
+}
+
+https://{$TRACEMIND_SITE_HOST:192.168.88.128}:8443 {
+	tls internal
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+	reverse_proxy api:8000 {
+		flush_interval -1
+	}
+}
+
+http://127.0.0.1:8080 {
+	respond /ready "ok" 200
+}

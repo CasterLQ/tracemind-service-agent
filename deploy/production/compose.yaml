@@ -1,0 +1,96 @@
+name: tracemind-production
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/production/Dockerfile
+    image: ${TRACEMIND_API_IMAGE:-tracemind-api:20261103-p4}
+    env_file:
+      - path: ${TRACEMIND_API_ENV:-./production.env}
+        required: true
+    environment:
+      APP_ENVIRONMENT: production
+      AUTH_MODE: session
+      DEV_AUTH_TOKENS: '{}'
+      RATE_LIMIT_ENABLED: 'true'
+      ASYNC_INGEST_ENABLED: 'true'
+      METRICS_ENABLED: 'true'
+    command:
+      - /app/.venv/bin/uvicorn
+      - retrieval_graph.api.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - '8000'
+      - --workers
+      - '1'
+      - --no-access-log
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - ${TRACEMIND_PROXY_IP:-172.30.43.3}
+    expose: ['8000']
+    networks:
+      runtime:
+        ipv4_address: ${TRACEMIND_API_IP:-172.30.43.2}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=128m']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    stop_grace_period: 200s
+    healthcheck:
+      test: [CMD, /app/.venv/bin/python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8).close()"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+  proxy:
+    build:
+      context: .
+      dockerfile: Caddy.Dockerfile
+    image: tracemind-caddy:2.11.7-p4
+    environment:
+      TRACEMIND_SITE_HOST: ${TRACEMIND_SITE_HOST:-192.168.88.128}
+    ports:
+      - '${TRACEMIND_HTTPS_BIND:-192.168.88.128}:443:8443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      runtime:
+        ipv4_address: ${TRACEMIND_PROXY_IP:-172.30.43.3}
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=32m']
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/ready']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: '5m', max-file: '3'}
+networks:
+  runtime:
+    ipam:
+      config:
+        - subnet: ${TRACEMIND_RUNTIME_SUBNET:-172.30.43.0/24}
+volumes:
+  caddy-data:
+  caddy-config:

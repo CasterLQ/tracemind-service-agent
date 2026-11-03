@@ -1,0 +1,7 @@
+# Merge into the existing Prometheus config only after review; do not replace it.
+# Preserve its global, scrape_configs, existing rule_files and alerting sections.
+rule_files:
+  - /etc/prometheus/tracemind-production-alerts.yaml
+# Mount ./prometheus-alerts.yaml to that path read-only in the existing Prometheus.
+# Existing job_name must be tracemind, or adjust selectors in the rule file.
+# Notifications also require an existing/configured Alertmanager and receiver.

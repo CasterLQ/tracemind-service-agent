@@ -1,0 +1,11 @@
+.env
+.env.*
+**/*.env
+**/.env
+private-evidence
+data
+.venv
+node_modules
+frontend
+dist
+build

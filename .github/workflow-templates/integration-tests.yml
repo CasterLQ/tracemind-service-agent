@@ -1,0 +1,38 @@
+name: Manual real storage tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_storage_tests:
+        description: Run only on a runner connected to the dedicated test MySQL/Milvus
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    if: ${{ inputs.run_storage_tests }}
+    runs-on: [self-hosted, tracemind-test]
+    timeout-minutes: 15
+    env:
+      LANGSMITH_TRACING: "false"
+      MEMORY_ENABLED: "false"
+      TRACEMIND_RUN_INTEGRATION: "1"
+      TRACEMIND_RUN_CHECKPOINT_INTEGRATION: "1"
+      TRACEMIND_TEST_MYSQL_DSN: ${{ secrets.TRACEMIND_TEST_MYSQL_DSN }}
+      MILVUS_URI: ${{ secrets.TRACEMIND_TEST_MILVUS_URI }}
+      MILVUS_TOKEN: ${{ secrets.TRACEMIND_TEST_MILVUS_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install uv==0.12.15
+      - run: uv sync --locked --group dev
+      - name: Require explicit test connections without logging their values
+        run: python -c "import os; assert os.getenv('TRACEMIND_TEST_MYSQL_DSN') and os.getenv('MILVUS_URI'), 'Configure dedicated test storage secrets'"
+      - name: Test real storage with synthetic model boundaries
+        run: uv run --locked pytest tests/integration_tests/test_mysql_milvus.py tests/integration_tests/test_checkpoint_mysql.py -q

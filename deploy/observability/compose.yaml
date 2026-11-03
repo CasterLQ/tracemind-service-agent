@@ -1,0 +1,12 @@
+name: tracemind-observability
+services:
+  jaeger:
+    image: jaegertracing/jaeger:2.22.0
+    command: ["--config", "/etc/jaeger/jaeger.yaml"]
+    restart: unless-stopped
+    ports:
+      - "${TRACEMIND_OBS_BIND:-127.0.0.1}:4318:4318"
+      - "${TRACEMIND_OBS_BIND:-127.0.0.1}:16686:16686"
+    volumes:
+      - ./jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
+    mem_limit: 512m

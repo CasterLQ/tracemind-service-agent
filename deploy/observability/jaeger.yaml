@@ -1,0 +1,41 @@
+# Minimal TraceMind adaptation of the Jaeger v2.22 sample configuration.
+# Upstream: https://github.com/jaegertracing/jaeger/blob/v2.22.0/cmd/jaeger/config.yaml
+# Upstream configuration license: Apache-2.0.
+service:
+  extensions: [jaeger_storage, jaeger_query, healthcheckv2]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [jaeger_storage_exporter]
+  telemetry:
+    logs:
+      level: warn
+extensions:
+  healthcheckv2:
+    use_v2: true
+    http:
+      endpoint: 0.0.0.0:13133
+  jaeger_query:
+    grpc:
+      endpoint: 127.0.0.1:0
+    storage:
+      traces: tracemind
+    http:
+      endpoint: 0.0.0.0:16686
+  jaeger_storage:
+    backends:
+      tracemind:
+        memory:
+          max_traces: 2000
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  batch:
+    timeout: 1s
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: tracemind

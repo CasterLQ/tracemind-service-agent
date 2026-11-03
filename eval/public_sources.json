@@ -1,0 +1,50 @@
+{
+  "sources": [
+    {
+      "filename": "redis-6.2.16-official.md",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "url": "https://raw.githubusercontent.com/redis/redis/ad950e4c32d9ebff932f157cfad135bde4fadce4/redis.conf",
+      "tag": "6.2.16",
+      "commit": "ad950e4c32d9ebff932f157cfad135bde4fadce4",
+      "upstream_sha256": "bc66f82d77e08611bb7c09c4878c0c0a1ae1a89c85e9947a92565b7d7a286c28",
+      "corpus_sha256": "ce5ce304d8290a9144eba37667f899f99d96459c21294693b3b28d444254e5c4",
+      "facts": {
+        "port": "6379",
+        "timeout": "0",
+        "tcp-keepalive": "300",
+        "databases": "16",
+        "rdbcompression": "yes",
+        "appendonly": "no",
+        "appendfsync": "everysec",
+        "replica-read-only": "yes",
+        "list-max-ziplist-size": "-2",
+        "hash-max-ziplist-entries": "512"
+      }
+    },
+    {
+      "filename": "redis-7.2.7-official.md",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "url": "https://raw.githubusercontent.com/redis/redis/ba181057223b04aba580a01b1b36662430aea4a0/redis.conf",
+      "tag": "7.2.7",
+      "commit": "ba181057223b04aba580a01b1b36662430aea4a0",
+      "upstream_sha256": "319286fcdc3d98e9c248d9730f28c3e5bae106a58173f64302039e15507dca14",
+      "corpus_sha256": "2ea91498e5a02a1f982136da6ee993eef88035edf76b07e258341e43077239fa",
+      "facts": {
+        "port": "6379",
+        "timeout": "0",
+        "tcp-keepalive": "300",
+        "databases": "16",
+        "rdbcompression": "yes",
+        "appendonly": "no",
+        "appendfsync": "everysec",
+        "replica-read-only": "yes",
+        "list-max-listpack-size": "-2",
+        "hash-max-listpack-entries": "512"
+      }
+    }
+  ],
+  "license": "BSD; see public_corpus/REDIS_COPYING",
+  "model_calls": 0
+}

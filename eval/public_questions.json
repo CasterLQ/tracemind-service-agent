@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "scope": "public official configuration excerpts; not customer acceptance",
+  "gold_status": "source_derived_not_independently_human_reviewed",
+  "questions": [
+    {
+      "id": "S01",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，port配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "6379"
+      ],
+      "required_directives": [
+        "port"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 98
+    },
+    {
+      "id": "S02",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，timeout配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "0"
+      ],
+      "required_directives": [
+        "timeout"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 119
+    },
+    {
+      "id": "S03",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，tcp-keepalive配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "300"
+      ],
+      "required_directives": [
+        "tcp-keepalive"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 136
+    },
+    {
+      "id": "S04",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，databases配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "16"
+      ],
+      "required_directives": [
+        "databases"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 329
+    },
+    {
+      "id": "S05",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，rdbcompression配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "yes"
+      ],
+      "required_directives": [
+        "rdbcompression"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 406
+    },
+    {
+      "id": "S06",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，appendonly配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "no"
+      ],
+      "required_directives": [
+        "appendonly"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 1254
+    },
+    {
+      "id": "S07",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，appendfsync配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "everysec"
+      ],
+      "required_directives": [
+        "appendfsync"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 1284
+    },
+    {
+      "id": "S08",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，replica-read-only配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "yes"
+      ],
+      "required_directives": [
+        "replica-read-only"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 528
+    },
+    {
+      "id": "S09",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，list-max-ziplist-size配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "-2"
+      ],
+      "required_directives": [
+        "list-max-ziplist-size"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 1732
+    },
+    {
+      "id": "S10",
+      "kind": "answer",
+      "question": "Redis 6.2.16官方redis.conf示例中，hash-max-ziplist-entries配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "512"
+      ],
+      "required_directives": [
+        "hash-max-ziplist-entries"
+      ],
+      "expected_source": "redis-6.2.16-official.md",
+      "source_line": 1716
+    },
+    {
+      "id": "S11",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，port配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "6379"
+      ],
+      "required_directives": [
+        "port"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 138
+    },
+    {
+      "id": "S12",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，timeout配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "0"
+      ],
+      "required_directives": [
+        "timeout"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 159
+    },
+    {
+      "id": "S13",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，tcp-keepalive配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "300"
+      ],
+      "required_directives": [
+        "tcp-keepalive"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 176
+    },
+    {
+      "id": "S14",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，databases配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "16"
+      ],
+      "required_directives": [
+        "databases"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 380
+    },
+    {
+      "id": "S15",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，rdbcompression配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "yes"
+      ],
+      "required_directives": [
+        "rdbcompression"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 460
+    },
+    {
+      "id": "S16",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，appendonly配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "no"
+      ],
+      "required_directives": [
+        "appendonly"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 1387
+    },
+    {
+      "id": "S17",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，appendfsync配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "everysec"
+      ],
+      "required_directives": [
+        "appendfsync"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 1446
+    },
+    {
+      "id": "S18",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，replica-read-only配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "yes"
+      ],
+      "required_directives": [
+        "replica-read-only"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 583
+    },
+    {
+      "id": "S19",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，list-max-listpack-size配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "-2"
+      ],
+      "required_directives": [
+        "list-max-listpack-size"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 1942
+    },
+    {
+      "id": "S20",
+      "kind": "answer",
+      "question": "Redis 7.2.7官方redis.conf示例中，hash-max-listpack-entries配置的值是什么？请按原文回答并引用。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "512"
+      ],
+      "required_directives": [
+        "hash-max-listpack-entries"
+      ],
+      "expected_source": "redis-7.2.7-official.md",
+      "source_line": 1926
+    },
+    {
+      "id": "M01",
+      "kind": "answer",
+      "question": "按Redis 6.2.16官方示例，分别列出 port 和 timeout 的配置值并引用依据。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [
+        "6379",
+        "0"
+      ],
+      "required_directives": [
+        "port",
+        "timeout"
+      ],
+      "expected_source": "redis-6.2.16-official.md"
+    },
+    {
+      "id": "M02",
+      "kind": "answer",
+      "question": "按Redis 7.2.7官方示例，分别列出 appendonly 和 appendfsync 的配置值并引用依据。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "no",
+        "everysec"
+      ],
+      "required_directives": [
+        "appendonly",
+        "appendfsync"
+      ],
+      "expected_source": "redis-7.2.7-official.md"
+    },
+    {
+      "id": "M03",
+      "kind": "answer",
+      "question": "按Redis 7.2.7官方示例，分别列出 list-max-listpack-size 和 hash-max-listpack-entries 的配置值并引用依据。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [
+        "-2",
+        "512"
+      ],
+      "required_directives": [
+        "list-max-listpack-size",
+        "hash-max-listpack-entries"
+      ],
+      "expected_source": "redis-7.2.7-official.md"
+    },
+    {
+      "id": "N01",
+      "kind": "insufficient",
+      "question": "这些Redis 6.2.16配置资料规定设备故障E07应更换哪个零件？如果资料未说明请明确说明无法根据资料确定。",
+      "knowledge_model": "redis",
+      "knowledge_version": "6.2.16",
+      "expected_fragments": [],
+      "required_directives": [],
+      "expected_source": null
+    },
+    {
+      "id": "N02",
+      "kind": "insufficient",
+      "question": "这些Redis 7.2.7配置资料规定设备故障E07应更换哪个零件？如果资料未说明请明确说明无法根据资料确定。",
+      "knowledge_model": "redis",
+      "knowledge_version": "7.2.7",
+      "expected_fragments": [],
+      "required_directives": [],
+      "expected_source": null
+    }
+  ]
+}

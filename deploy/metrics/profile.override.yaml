@@ -1,0 +1,3 @@
+services:
+  exporter:
+    image: ${TRACEMIND_INGEST_IMAGE:-tracemind-ingest:20261102-k2}

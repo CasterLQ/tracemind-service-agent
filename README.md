@@ -1,0 +1,170 @@
+# 知迹服务助手 · TraceMind Service Agent
+
+**2026-11-03第四批核心交付：**账号会话/撤销、权限发布审计、HTTPS部署包、SQL备份/隔离恢复与向量重建命令、告警/只读容量探针。主库0012，40项定向测试、4项探针测试、29项既有前端状态测试通过；真实MySQL账号联调与30表恢复通过。用户另有云服务器，明确部署后置；镜像/TLS/通知/真实向量重建与业务试运行仍待执行，不能称生产验收完成。见[41运行与交付](docs/41-第四批部署与运行保障.md)、42恢复、43部署。以下阶段状态保留为历史。
+
+**2026-11-03第三批首版已交付：**独立版本索引、切分预览确认、检索检查/人工审阅后发布与回退、持久会话版本绑定、用户反馈/回归题、人工结论审核原件。主库0011，32项定向测试与真实Linux Worker/模型小闭环通过。前端新增“版本与质量”，已构建，尚未逐项浏览器验收。见[40运行与边界](docs/40-第三批知识版本与质量闭环.md)。生产认证、备份恢复与业务质量验收留待第四批。以下早期状态作为历史保留。
+
+**2026-11-03第二批已交付：**[人工接管与工作台优化](docs/39-第二批人工接管与工作台优化.md)。独立人工处理授权、最小交接摘要、认领/回复/结案、会话AI控制权；工作台分为问答、资料构建、人工队列和成员管理。主库0010，真实MySQL并发及隔离浏览器闭环通过，本轮无付费模型调用。
+
+**2026-11-03：**[第一批知识库建设已交付](docs/38-第一批知识库建设运行与验证.md)：私有知识库、成员角色、原件保留、清洗/切分预览、异步构建、指定库问答。主库0009，真实Worker与模型闭环通过；开发认证边界仍保留。[后续四批方案](docs/37-知识库与应用闭环四批实施方案.md)已记录。
+
+最新landing交付：[型号/版本过滤与结构化后台导入](docs/34-资料范围与后台切分运行指南.md) · [公开资料25题实测](docs/35-公开资料25题评估报告.md)。Worker已统一执行任务快照，结构切分现可与异步导入并用；评估保留M01失败和未审语义指标。
+
+知识库、人工接管、知识版本与运行保障四批首版已交付，详见[四批实施方案](docs/37-知识库与应用闭环四批实施方案.md)及各批验证记录；云部署、真实向量恢复和业务试运行仍待执行。
+
+基于LangGraph的技术支持Agent，结合设备/工单业务查询、带来源知识检索和用户确认后的可靠建单。原知识问答和可关闭记忆继续保留。
+
+新增[数据画像与结构切分](docs/32-数据画像与结构切分实施记录.md)：本地零模型调用画像、两策略预览、章节路径引用与切分版本校验。默认保持chars；结构切分与异步导入的后续集成见[运行指南](docs/34-资料范围与后台切分运行指南.md)。
+
+**2026-11-02业务扩展已交付：** [运行与5分钟演示](docs/29-业务型Agent运行与演示.md) · [实测与交付边界](docs/30-业务型Agent交付与验证.md)。启动加 `-EnableSupport`；旧A–I冻结包保留，分发名 `tracemind-rag`、导入包 `retrieval_graph` 保留兼容。
+
+**当前：A–I工程能力已交付，冻结标识 `20261102-final-01`。** Vue工作台、持久SSE、Linux Celery导入、Jaeger调用链和Grafana指标面板均已有真实联调证据。I阶段完整回归235项通过、6项显式跳过，已满足用户100项工程验收规则；本轮只补最小真实闭环与交付审计。
+
+- [10分钟演示与最小验收](docs/26-最终演示脚本与验收清单.md)
+- [版本冻结、交付包与能力边界](docs/27-版本冻结与交付记录.md)
+- [指标面板运行说明](docs/25-I指标面板运行与验收.md) · [后台导入运行说明](docs/23-H后台导入运行与验收.md)
+
+C4生成答案逐断言语义审阅仍未完整结项，缺失指标保持null；真实小基准和工程测试不代表生产质量。默认可选功能按运行参数开启，凭据只保存在本地。
+
+## 文档
+
+- [新对话项目交接](docs/01-项目交接与当前状态.md)：先了解当前实现、运行入口、验收状态与待办。
+- [文档导航](docs/README.md) · [三批计划](docs/02-项目总体实施计划.md)
+- [批次 A](docs/04-A基础资料问答计划.md) · [批次 B 任务与状态](docs/05-B智能体与检索增强计划.md) · [最新验证结果](docs/19-项目基线与验证记录.md#18-d2d3-证据记忆页面与交付验收)
+- [阶段 C 任务计划](docs/06-C会话记忆与交付计划.md) · [启动和演示](docs/16-本地启动与演示指南.md) · [目标架构](docs/03-目标架构与设计决策.md)
+- [后续扩展清单](docs/20-后续技术与功能扩展清单.md) · [上游 README 存档](docs/21-上游模板说明原文存档.md)
+- [评估协议、实测与答案审阅](docs/15-评估方案与实测结果.md) · [50题人审材料](eval/GOLD_REVIEW.md)
+- [阶段D：轻量工作台计划与状态](docs/07-D轻量工作台计划.md)
+
+## 已实现
+
+- 文本型 PDF、UTF-8 Markdown/TXT 同步导入、字符分块和页码/块号定位。
+- MySQL 元数据、用户+文件 SHA 去重、稳定块 ID；索引/删除状态、租约和 generation 防止旧任务恢复为可检索。
+- Milvus Dense 检索，候选阶段按用户和 ready generation 过滤，再通过 MySQL 复核。
+- 复用原有两个 LangGraph 图，支持进程存活期间追问改写和有校验的结构化引用。
+- 空证据、无效/过期引用受控回退；引用校验不保证所有语义断言都正确。
+- FastAPI 开发认证、文档/线程所有权检查、实际请求体大小限制和脱敏 JSON Trace。
+- 模型接口可替换，Chat/Embedding 配置独立；调用超时、有限重试、维度和异常响应校验。
+
+- Dense、独立 BM25 + RRF、Hybrid + Chat 重排；降级返回实际模式和原因。
+- 受限路由、多问题分解、search_knowledge / read_chunk 白名单、步数/重复/调用/时间上限。
+- 所有应用 Chat 调用统一上下文预算、历史摘录摘要、阶段耗时与 usage；规则和当前请求超限明确拒绝。
+- MySQL 持久会话、请求幂等和中断恢复；默认关闭的结构化记忆、来源追溯、开关和删除 API。
+- 人审数据集哈希校验、显式离线/真实评估、三模式同条件对照、独立 Agent 回归、失败/降级/缺失 usage 报告。
+- 同源轻量工作台：令牌连接、资料上传/删除、三模式问答、历史正文分页、按需历史证据与完整原文块、记忆查看/开关/撤回；令牌只在页面内存中保存。
+
+上下文采用 utf8-upper-v1 保守字节单位估算，并非厂商精确 Tokenizer；实际 usage 单独报告。长期记忆最多占用 512 个估算单位，只帮助偏好和指代，不充当知识库证据。扫描 PDF 的 OCR 暂不支持。
+
+## 技术栈
+
+| 层 | 当前选择 |
+|---|---|
+| Python / 依赖 | Python >=3.11、uv 与锁文件 |
+| 工作流 | LangGraph、LangChain，沿用 retrieval_graph 包 |
+| HTTP | FastAPI、Uvicorn、httpx |
+| 工作台 | Vue 3 + TypeScript + Vite，构建资源包内同源提供；普通运行不需要Node |
+| 后台导入 | Celery 5.6.3 + 现有Redis，MySQL任务状态与短期文件暂存，Linux Worker |
+| 可选基础扩展 | redis-py 8.1.0 Lua入口限流；MCP Python SDK 1.30.0 Streamable HTTP只读原文服务 |
+| 元数据 | MySQL 8.0、SQLAlchemy async、asyncmy、Alembic |
+| 会话 / checkpoint | 原始消息与幂等轮次表；langgraph-checkpoint-mysql[asyncmy] 3.0.0 |
+| 向量 | Milvus 3.0.2 / pymilvus 3.0.2 |
+| 检索 / 重排 | Dense + 项目内 BM25、RRF；复用 DeepSeek 的 JSON 排序 |
+| 文件 | pypdf、python-multipart |
+| Chat | DeepSeek Flash，配置模型名 deepseek-flash |
+| Embedding | 智谱 embedding-3，显式请求 2048 维并校验实际返回 |
+| 验证 | pytest、离线 SQLite/服务替身、Ruff、mypy |
+
+模型默认配置按 [DeepSeek 官方接口说明](https://api-docs.deepseek.com/quick_start/agent_integrations/)和[智谱文本嵌入接口](https://docs.bigmodel.cn/api-reference/模型-api/文本嵌入)设置，可在 .env 更换。两家接口和实际问答均已验证，结果见 BASELINE 第 11 节。
+
+## 快速启动
+
+从项目根目录执行 PowerShell：
+
+```powershell
+uv sync --locked --python 3.11
+uv run --locked python -m retrieval_graph.init_env
+```
+
+初始化命令只在 .env 不存在时创建文件，并生成两个私有开发令牌；不覆盖已有文件，也不打印令牌。
+
+在本地 .env 填写：
+
+- DB_USER / DB_PASSWORD：MySQL 账号密码，默认连接 192.168.88.128:3306/tracemind_rag；密码特殊字符会自动编码。也可填写 MYSQL_DSN，其优先级更高；库名必须以 tracemind_ 开头。
+- CHAT_API_KEY：DeepSeek 的 API Key。
+- EMBEDDING_API_KEY：智谱的 API Key。
+- 如果 Milvus 开启认证，填写 MILVUS_TOKEN。
+
+已填写 VM 地址 192.168.88.128，Chat/Embedding 端点及模型名；密钥不进入 Git。若使用 MYSQL_DSN，密码特殊字符须 URL 编码；独立字段由程序编码。账号需有项目建库/建表权限，示例见 [演示文档](docs/16-本地启动与演示指南.md)。
+
+```powershell
+uv run --locked python -m retrieval_graph.bootstrap
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_demo.ps1
+```
+
+脚本先检查端口、必需配置和MySQL/checkpoint/Milvus，不调用模型、不覆盖.env、不自动建表；失败只报告字段名/安全错误码。可用 `-Port 8001` 更换端口、`-CheckOnly` 只检查；新环境可显式 `-Bootstrap` 迁移后启动。打开 [知识工作台](http://127.0.0.1:8000/)，使用本地 DEV_AUTH_TOKENS 中的令牌连接；[API文档](http://127.0.0.1:8000/docs)仍可使用。Ctrl+C停止本次前台服务，不终止其他已有进程。Linux可从项目目录使用 `uv run --locked uvicorn retrieval_graph.api.app:app --host 127.0.0.1 --port 8000 --workers 1`。
+
+## API
+
+| 方法与路径 | 作用 |
+|---|---|
+| GET /health | 数据库/迁移可用性及 Milvus 版本探测，不调用收费模型 |
+| POST /api/documents | multipart 文件导入；新建 201，已 ready 的重复文件 200 |
+| GET /api/documents | 当前用户文档和状态 |
+| DELETE /api/documents/{id} | 删除立即不可见，失败可重试 |
+| POST /api/chat | message、thread_id?、三种 retrieval_mode；可选 Idempotency-Key 请求头 |
+| GET /api/conversations | 当前用户会话，游标分页 |
+| GET /api/conversations/{id}/messages | 原始消息与轮次状态，游标分页 |
+| DELETE /api/conversations/{id} | 隐藏并定向清理会话，运行中可返回 202 后重试 |
+| GET /api/conversations/{id}/turns/{turn_id} | 按需读取历史公共摘要、当前来源与记忆有效状态，无模型调用 |
+| GET /api/conversations/{id}/turns/{turn_id}/citations/{chunk_id} | 仅读取该轮实际使用且仍有效的完整提取块；来源换代返回409 |
+| POST /api/chat/stream | 复用Chat轮次，推送不含正文的SSE阶段事件；断线由同键显式恢复 |
+| GET /api/conversations/{id}/turns/{turn_id}/events | 按序号只读重连，不重新生成；来源与记忆状态继续校验 |
+
+身份由服务端令牌映射，API 不接受客户端 user_id。引用含文档/块 ID、文件名、页码或块号、原文片段。tokens_in/out 是本轮所有 Chat 调用（含改写、分解、重排、校验和回答）的真实 usage 累计或 null；Embedding usage 单独记录，不混称完整计费总量。
+
+会话原始消息和已完成结果存 MySQL，重启后可继续原 thread_id；中断轮次使用原 Idempotency-Key 在原总时限内恢复 checkpoint。已完成请求同键回放不再调用模型；来源删除/换代则返回 RESULT_STALE。使用单 worker，当前开发令牌认证不等于生产认证。详见 [C1/C2 操作说明](docs/16-本地启动与演示指南.md#c1c2持久会话与中断恢复)。
+
+长期记忆需同时开启 `MEMORY_ENABLED=true` 和当前用户开关；然后使用“请记住：回答简洁”这样的明确指令。普通消息不会自动形成跨线程记忆；本轮可用 `memory_enabled:false` 禁用。查看、关闭、删除及具体限制见 [C3 操作说明](docs/16-本地启动与演示指南.md#c3跨线程记忆)。项目现有 .env 保持默认关闭。
+
+## 验证
+
+```powershell
+uv run --locked pytest -q
+uv run --locked ruff check .
+uv run --locked mypy --strict src/ eval/
+uv lock --check --offline
+uv build --wheel
+uv run --locked python -m scripts.verify_release
+```
+
+工作台状态契约测试使用开发环境 Node（本地已验证24.22.1）：`node --test tests/web/workbench.test.mjs`。应用启动不需要Node。D1使用说明及历史证据限制见 [工作台操作](docs/16-本地启动与演示指南.md#d1轻量工作台)。
+
+默认测试不会调用真实模型或写入真实存储；集成测试必须显式启用，见 [DEMO](docs/16-本地启动与演示指南.md)。离线 SQLite 不证明 MySQL 事务/锁定行为；真实存储和模型验证分别记录在 BASELINE。
+
+可单独验证 Milvus，使用合成数据创建随机项目测试 Collection，结束时清理：
+
+```powershell
+uv run --locked python -m retrieval_graph.diagnostics --milvus-smoke
+```
+
+完整真实 API 验收使用真实 MySQL/Milvus/两家模型及临时合成用户，会产生少量模型调用，结束后清理本次数据：
+
+```powershell
+uv run --locked python scripts/live_batch_a.py
+```
+
+C5整体验收复用C1/C2和C3流程，在独立进程中验证重启、中断恢复、记忆撤回、隔离与上下文预算；仅在显式选择时调用真实模型：
+
+```powershell
+uv run --locked python -m scripts.live_batch_c --live
+```
+
+供分享的源码包可在build wheel后执行 `uv run --locked python -m scripts.verify_release --source-zip` 生成，不含.env、业务数据、原始评估结果和私有证据。从解压后的项目根目录配置与启动。当前CI默认测试不连接真实服务；手动存储CI需要能访问VM的专用runner，未在云端执行。
+
+## 上游与兼容
+
+基于 [langchain-ai/retrieval-agent-template](https://github.com/langchain-ai/retrieval-agent-template) 二次开发，保留原作者元数据和 [MIT 许可证](LICENSE)。
+
+正式分发名 tracemind-rag；工作目录仍为 retrieval-agent-template。Python 导入名 retrieval_graph、图入口 ID indexer / retrieval_graph 及原模板命名空间别名保留。原 Elasticsearch/Pinecone/MongoDB 路径仍兼容，不作为本项目 API 的默认存储。
+
+直接调用原图入口不会自动获得 HTTP 开发认证，不应将它当作已认证业务 API。当前目录无 Git 元数据，未创建提交；收到的源码快照哈希见 BASELINE。
