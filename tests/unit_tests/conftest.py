@@ -147,6 +147,9 @@ class FakeVectors:
 async def runtime(tmp_path):
     settings = Settings(
         _env_file=None,
+        # These existing tests exercise the explicitly retained source-checkout
+        # compatibility handlers. R3 tests separately assert default v2 behavior.
+        legacy_sync_enabled=True,
         mysql_dsn=SecretStr(f"sqlite+aiosqlite:///{tmp_path / 'metadata.db'}"),
         embedding_model="synthetic",
         embedding_dimension=4,

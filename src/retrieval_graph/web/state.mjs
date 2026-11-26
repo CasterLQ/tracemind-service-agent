@@ -180,15 +180,8 @@ export class Workbench {
     }
   }
   async retryJob(job) {
-    if (!this.state.connected || this.state.documentBusy || this.state.busy) return;
-    const epoch = this.#epoch;
-    this.state.documentBusy = true; this.emit();
-    try {
-      await this.#request(`/api/document-jobs/${encodeURIComponent(job)}/retry`, { method: 'POST' }, epoch);
-      if (epoch !== this.#epoch) return;
-      this.state.notice = '导入任务已重新排队。'; await this.refreshJobs();
-    } catch (error) { this.#fail(error, epoch); }
-    finally { if (epoch === this.#epoch) { this.state.documentBusy = false; this.emit(); } }
+    if (!this.state.connected) return;
+    this.state.notice = '个人导入重试已停用，请将原件上传至知识库。'; this.emit();
   }
   async refreshThreads(more = false) {
     if (!this.state.connected) return;
@@ -351,19 +344,8 @@ export class Workbench {
     this.state.messages = this.state.messages.map(m => ({ ...m, result: invalidate(m.result) }));
   }
   async upload(file, scope = {}) {
-    if (!this.state.connected || this.state.documentBusy || this.state.busy || !file) return;
-    const epoch = this.#epoch;
-    this.state.documentBusy = true; this.state.error = null; this.emit();
-    try {
-      const form = new FormData(); form.append('file', file);
-      if (scope.knowledge_model && scope.knowledge_version) {form.append('knowledge_model', scope.knowledge_model); form.append('knowledge_version', scope.knowledge_version);}
-      const value = await this.#request(this.state.asyncIngest ? '/api/document-jobs' : '/api/documents', { method: 'POST', body: form }, epoch);
-      if (epoch !== this.#epoch) return;
-      this.state.notice = value.status === 'ready' ? '资料已就绪，可以开始提问。重复文件会复用已有索引。' : this.state.asyncIngest ? '上传已保存，后台任务将完成解析和索引。' : '已提交资料，请刷新列表查看状态。';
-      if (this.state.asyncIngest) await this.refreshJobs();
-      else await this.refreshDocuments();
-    } catch (error) { this.#fail(error, epoch); }
-    finally { if (epoch === this.#epoch) { this.state.documentBusy = false; this.emit(); } }
+    if (!this.state.connected || !file) return;
+    this.state.notice = '新资料请前往知识库上传、预览并构建。'; this.emit();
   }
   async deleteDocument(document) {
     if (!this.state.connected || this.state.documentBusy || this.state.busy) return;

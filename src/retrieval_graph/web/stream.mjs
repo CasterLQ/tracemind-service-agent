@@ -1,5 +1,5 @@
 /* Bounded SSE decoding. No credentials, storage or generation retries live here. */
-const allowed = new Set(['accepted', 'planning', 'tool_started', 'tool_finished', 'evidence_checked', 'terminal', 'error']);
+const allowed = new Set(['accepted', 'planning', 'tool_started', 'tool_finished', 'graph_retrieved', 'evidence_checked', 'terminal', 'error']);
 export async function consumeEvents(response, onEvent) {
   if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
     throw new Error('INVALID_STREAM');

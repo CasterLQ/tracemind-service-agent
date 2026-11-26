@@ -59,7 +59,7 @@ class Metrics:
 
     def __init__(self, enabled: bool, component: str) -> None:
         """Limit component identity to API or the current single worker child."""
-        if component not in {"api", "worker"}:
+        if component not in {"api", "worker", "query-api", "knowledge-api", "dispatcher"}:
             raise ValueError("Unknown metric component")
         self.enabled, self.component = enabled, component
         self.instance = uuid4().hex
@@ -180,7 +180,7 @@ class Metrics:
             self._usage("chat", "output", fields.get("tokens_out"))
         elif name == "embedding_usage":
             self._usage("embedding", "input", fields.get("tokens_in"))
-        elif name == "ingest_job_finished" and fields.get("status") in {
+        elif name in {"ingest_job_finished", "processing_finished"} and fields.get("status") in {
             "completed",
             "failed",
         }:

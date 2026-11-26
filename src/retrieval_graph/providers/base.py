@@ -13,12 +13,16 @@ class Completion:
     tokens_out: int | None = None
 
 
-class ModelProvider(Protocol):
-    """Isolate external chat and embedding calls."""
+class EmbeddingClient(Protocol):
+    """Expose only embedding calls to document indexing."""
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         """Return one vector for each input string."""
         ...
+
+
+class ChatClient(Protocol):
+    """Expose chat generation separately from document embeddings."""
 
     async def complete(
         self,
@@ -33,3 +37,7 @@ class ModelProvider(Protocol):
     async def close(self) -> None:
         """Release external connections."""
         ...
+
+
+class ModelProvider(ChatClient, EmbeddingClient, Protocol):
+    """Compatibility aggregate implemented by the existing adapter."""

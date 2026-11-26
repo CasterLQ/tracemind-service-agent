@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from retrieval_graph.storage.models import Base, utcnow
@@ -21,6 +21,11 @@ class VersionRow(Base):
     check: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     review_note: Mapped[str] = mapped_column(Text, default="")
     reviewer_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    manifest: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    manifest_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    manifest_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    review_manifest_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -33,6 +38,9 @@ class ReleaseRow(Base):
     previous_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     target_id: Mapped[str] = mapped_column(String(32))
     actor_id: Mapped[str] = mapped_column(String(128))
+    manifest_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expected_current: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    review: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

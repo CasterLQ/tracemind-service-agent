@@ -64,6 +64,7 @@ class DocumentRow(Base):
     generation: Mapped[str] = mapped_column(String(32))
     retired_generations: Mapped[list[str]] = mapped_column(JSON, default=list)
     embedding_version: Mapped[str] = mapped_column(String(24))
+    vector_target: Mapped[str | None] = mapped_column(String(24), nullable=True)
     knowledge_model: Mapped[str | None] = mapped_column(String(128), index=True)
     knowledge_version: Mapped[str | None] = mapped_column(String(64))
     lease_token: Mapped[str | None] = mapped_column(String(32), nullable=True)

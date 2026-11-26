@@ -155,9 +155,9 @@ async def test_tool_validation_and_budget(runtime):
             "alice", "get_device", {"asset_code": "A102", "user_id": "bob"}
         )
     await service.seed("alice")
-    await runtime.ingest(
-        "alice", "graph.txt", "TracePump-Demo E07表示滤网堵塞。".encode(), knowledge_model="TracePump-Demo", knowledge_version="demo-v1"
-    )
+    from retrieval_graph.knowledge_service import KnowledgeService, LibraryInput
+    kb = (await KnowledgeService(runtime).create("alice", LibraryInput(name="graph manuals")))["knowledge_base_id"]
+    await runtime.ingest("kb:"+kb, "graph.txt", "TracePump-Demo E07表示滤网堵塞。".encode(), knowledge_model="TracePump-Demo", knowledge_version="demo-v1")
     sequence = iter(
         [
             {"tool": "get_device", "arguments": {"asset_code": "A102"}},
@@ -174,7 +174,7 @@ async def test_tool_validation_and_budget(runtime):
         return Completion(json.dumps(next(sequence)), 1, 1)
 
     runtime.complete = complete
-    run, _ = await service.start("alice", "e" * 32, "A102设备报E07，安排维修", "A102")
+    run, _ = await service.start("alice", "e" * 32, "A102设备报E07，安排维修", "A102", kb)
     outcome = await drive(runtime, "alice", run["run_id"])
     assert outcome["status"] == "awaiting_confirmation"
     assert outcome["action"]["payload"]["citations"]

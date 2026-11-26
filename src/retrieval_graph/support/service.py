@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from retrieval_graph.errors import AppError
 from retrieval_graph.storage.models import ChunkRow, DocumentRow, utcnow
 from retrieval_graph.storage.sql import MetadataStore
+from retrieval_graph.support.knowledge import evidence_owner, library_index
 from retrieval_graph.support.models import (
     ActionRow,
     DeviceRow,
@@ -54,6 +55,13 @@ class SupportService:
         stmt = select(model).where(
             list(model.__table__.primary_key)[0] == key, model.user_id == user
         )
+        if lock and model in (RunRow, ActionRow):
+            snapshot = await session.scalar(stmt)
+            if snapshot is not None:
+                binding = snapshot.data if model is RunRow else snapshot.payload
+                if binding.get("knowledge_base_id"):
+                    await evidence_owner(session, user, binding)
+            stmt = stmt.execution_options(populate_existing=True)
         row = await session.scalar(stmt.with_for_update() if lock else stmt)
         if row is None:
             raise AppError("NOT_FOUND", "业务记录不存在或不可访问。", 404)
@@ -115,10 +123,10 @@ class SupportService:
             return public(await self.owned(session, TicketRow, user, ticket_id))
 
     async def start(
-        self, user: str, key: str, message: str, asset: str | None
+        self, user: str, key: str, message: str, asset: str | None, knowledge_base_id: str | None = None
     ) -> tuple[dict[str, Any], bool]:
         """Bind each request key to one immutable input."""
-        signature = digest([message, asset])
+        signature = digest([message, asset, knowledge_base_id]) if knowledge_base_id else digest([message, asset])
 
         async def existing() -> dict[str, Any] | None:
             async with self.metadata.session() as session:
@@ -131,6 +139,8 @@ class SupportService:
                     raise AppError(
                         "IDEMPOTENCY_CONFLICT", "相同请求键的内容已改变。", 409
                     )
+                if row:
+                    await evidence_owner(session, user, row.data)
                 return public(row) if row else None
 
         prior = await existing()
@@ -138,6 +148,9 @@ class SupportService:
             return prior, False
         try:
             async with self.metadata.session() as session:
+                binding = {}
+                if knowledge_base_id:
+                    binding = {"knowledge_base_id": knowledge_base_id, "index_namespace": await library_index(session, user, knowledge_base_id)}
                 row = RunRow(
                     run_id=uuid4().hex,
                     user_id=user,
@@ -145,7 +158,7 @@ class SupportService:
                     request_hash=signature,
                     message=message,
                     asset_code=asset,
-                    data={},
+                    data=binding,
                 )
                 session.add(row)
                 await session.flush()
@@ -163,6 +176,7 @@ class SupportService:
         """Read without executing another model call."""
         async with self.metadata.session() as session:
             row = await self.owned(session, RunRow, user, run_id)
+            await evidence_owner(session, user, row.data)
             result = public(row)
             if (
                 row.status == "running"
@@ -189,7 +203,8 @@ class SupportService:
         """Persist model projections without resetting cumulative budgets."""
         async with self.metadata.session() as session:
             row = await self.owned(session, RunRow, user, run_id, lock=True)
-            row.status, row.data = status, data
+            binding = {key: row.data[key] for key in ("knowledge_base_id", "index_namespace") if key in row.data}
+            row.status, row.data = status, {**data, **binding}
 
     async def claim(
         self, user: str, run_id: str, asset: str | None = None, message: str = ""
@@ -289,8 +304,10 @@ class SupportService:
                     raise AppError(
                         "ACTION_STALE", "查询后的设备记录已变化，请重新发起。", 409
                     )
+            await evidence_owner(session, user, run.data)
+            binding = {key: run.data[key] for key in ("knowledge_base_id", "index_namespace") if key in run.data}
             payload = {
-                "asset_code": device.asset_code,
+                **binding,                "asset_code": device.asset_code,
                 "model": device.model,
                 "knowledge_version": device.knowledge_version,
                 "summary": summary,
@@ -310,7 +327,7 @@ class SupportService:
             session.add(action)
             run.status, run.data = (
                 "awaiting_confirmation",
-                {"answer": summary, "citations": citations, "business_facts": facts},
+                {**binding, "answer": summary, "citations": citations, "business_facts": facts},
             )
             await session.flush()
             return public(action)
@@ -325,6 +342,7 @@ class SupportService:
         """Create a ticket once under an owned action row lock."""
         async with self.metadata.session() as session:
             action = await self.owned(session, ActionRow, user, action_id, lock=True)
+            owner = await evidence_owner(session, user, action.payload)
             if action.status == "executed":
                 return public(
                     await self.owned(session, TicketRow, user, action.ticket_id)
@@ -346,7 +364,7 @@ class SupportService:
                 chunk = await session.scalar(
                     select(ChunkRow)
                     .where(
-                        ChunkRow.chunk_id == ref["chunk_id"], ChunkRow.user_id == user
+                        ChunkRow.chunk_id == ref["chunk_id"], ChunkRow.user_id == owner
                     )
                     .with_for_update()
                 )
@@ -354,7 +372,7 @@ class SupportService:
                     select(DocumentRow)
                     .where(
                         DocumentRow.document_id == ref["document_id"],
-                        DocumentRow.user_id == user,
+                        DocumentRow.user_id == owner,
                     )
                     .with_for_update()
                 )
@@ -394,6 +412,7 @@ class SupportService:
         """Cancel only an unexecuted action."""
         async with self.metadata.session() as session:
             action = await self.owned(session, ActionRow, user, action_id, lock=True)
+            await evidence_owner(session, user, action.payload)
             if action.status == "executed":
                 raise AppError("ACTION_EXECUTED", "工单已经创建，不能取消原草稿。", 409)
             action.status = "cancelled"

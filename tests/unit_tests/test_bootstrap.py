@@ -135,5 +135,8 @@ async def test_bootstrap_migration_uses_frozen_shared_connection(tmp_path, monke
         "tm_memory_settings",
         "tm_turn_events",
         "tm_ingest_jobs",
+        "tm_knowledge_bases",
+        "tm_knowledge_members",
+        "tm_knowledge_sources",
         "alembic_version",
     }

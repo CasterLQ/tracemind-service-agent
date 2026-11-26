@@ -17,3 +17,5 @@
 **/.env
 **/.env.*
 **/*.env
+# R1: backend image has no frontend assets.
+src/retrieval_graph/web

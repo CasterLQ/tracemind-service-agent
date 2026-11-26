@@ -6,10 +6,10 @@ import logging
 from contextlib import asynccontextmanager, nullcontext
 from hashlib import sha256
 from time import perf_counter
-from typing import Any, AsyncIterator, cast
+from typing import Any, AsyncIterator, Literal
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Form, Header, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -17,12 +17,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from retrieval_graph.api.conversations import register_conversations
-from retrieval_graph.api.evidence import register_evidence
-from retrieval_graph.api.jobs import register_jobs
-from retrieval_graph.api.knowledge import register_knowledge
-from retrieval_graph.api.memories import register_memories
-from retrieval_graph.api.progress import register_progress
 from retrieval_graph.api.workbench import register_workbench
 from retrieval_graph.auth_service import AuthService, auth_context
 from retrieval_graph.conversation_service import ConversationService
@@ -32,11 +26,9 @@ from retrieval_graph.observability import span
 from retrieval_graph.providers.compatible import CompatibleProvider
 from retrieval_graph.rate_limit import RateLimitError
 from retrieval_graph.schemas.models import ChatRequest, ChatResponse
-from retrieval_graph.services import RagRuntime
 from retrieval_graph.settings import Settings
 from retrieval_graph.storage.milvus import MilvusStore
 from retrieval_graph.storage.sql import MetadataStore
-from retrieval_graph.support.api import register_support
 from retrieval_graph.telemetry import configure_logging, event, trace_id_var
 
 logger = logging.getLogger("tracemind")
@@ -143,7 +135,8 @@ class RequestBoundary:
 
 
 def create_app(
-    settings: Settings | None = None, runtime: RagRuntime | None = None
+    settings: Settings | None = None, runtime: Any = None,
+    *, role: Literal["combined", "query", "knowledge"] = "combined",
 ) -> FastAPI:
     """Allow dependency injection without a hidden production Mock mode."""
     if settings is None:
@@ -162,12 +155,16 @@ def create_app(
         app.state.configuration_error = None
         if active is None:
             try:
-                active = RagRuntime(
-                    settings,
-                    MetadataStore(settings),
-                    MilvusStore(settings),
-                    CompatibleProvider(settings),
-                )
+                if role == "knowledge":
+                    from retrieval_graph.apps.management import ManagementRuntime
+
+                    active = ManagementRuntime(settings)
+                else:
+                    if role == "query":
+                        from retrieval_graph.online.query import QueryService as Runtime
+                    else:
+                        from retrieval_graph.services import RagRuntime as Runtime
+                    active = Runtime(settings, MetadataStore(settings), MilvusStore(settings), CompatibleProvider(settings))
             except AppError as exc:
                 app.state.configuration_error = exc
             except Exception:
@@ -182,8 +179,6 @@ def create_app(
                 await active.close()
                 active = None
         app.state.runtime = active
-        if active is not None:
-            active.ingest_jobs.start()
         try:
             yield
         finally:
@@ -192,8 +187,10 @@ def create_app(
                 await active.close()
 
     app = FastAPI(title="知迹服务助手 · TraceMind Service Agent", version="0.0.1", lifespan=lifespan)
-    app.state.metrics = Metrics(settings.metrics_enabled, "api")
-    register_workbench(app)
+    app.state.metrics = Metrics(settings.metrics_enabled, "api" if role == "combined" else role + "-api")
+    app.state.role = role
+    if settings.legacy_web_enabled:
+        register_workbench(app)
     app.add_middleware(RequestBoundary, max_bytes=settings.max_file_bytes + 65536)
 
     @app.exception_handler(AppError)
@@ -269,8 +266,8 @@ def create_app(
         finally:
             auth_context.reset(token)
 
-    def active_runtime(request: Request) -> RagRuntime:
-        active = cast(RagRuntime | None, request.app.state.runtime)
+    def active_runtime(request: Request) -> Any:
+        active = request.app.state.runtime
         if active is None:
             raise request.app.state.configuration_error or AppError(
                 "CONFIG_REQUIRED", "请完成本地配置。"
@@ -311,6 +308,22 @@ def create_app(
             return JSONResponse(
                 {"status": "not_configured", "history_persistence": "mysql"}, 503
             )
+        if role == "knowledge":
+            async def processing_schema_health():
+                from sqlalchemy import select
+
+                from retrieval_graph.storage.processing_models import (
+                    ArtifactRow,
+                    ProcessingJobRow,
+                )
+
+                async with active.metadata.session() as session:
+                    await session.execute(select(ProcessingJobRow).limit(0))
+                    await session.execute(select(ArtifactRow).limit(0))
+
+            checks = await asyncio.gather(active.metadata.health(), active.rate_limiter.health(), processing_schema_health(), return_exceptions=True)
+            valid = all(not isinstance(check, BaseException) for check in checks)
+            return JSONResponse({"status": "ok" if valid else "degraded", "role": role, "mysql": "ok" if valid else "unavailable"}, 200 if valid else 503)
         checks = await asyncio.gather(
             active.metadata.health(),
             active.vectors.health(),
@@ -347,50 +360,51 @@ def create_app(
         )
 
     @app.post("/api/documents")
-    async def upload(
-        file: UploadFile,
-        response: Response,
-        knowledge_model: str | None = Form(default=None),
-        knowledge_version: str | None = Form(default=None),
-        user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
-    ) -> dict[str, Any]:
-        data = bytearray()
-        try:
-            await active.rate_limiter.check(user, "upload")
-            while chunk := await file.read(256 * 1024):
-                data.extend(chunk)
-                if len(data) > settings.max_file_bytes:
-                    raise AppError("FILE_TOO_LARGE", "文件超过大小限制。", 413)
-            result, duplicate = await active.ingest(
-                user, file.filename or "", bytes(data), knowledge_model=knowledge_model, knowledge_version=knowledge_version
-            )
-            response.status_code = 200 if duplicate else 201
-            return result
-        finally:
-            await file.close()
+    async def upload(user: str = Depends(current_user)) -> dict[str, Any]:
+        raise AppError("KNOWLEDGE_BASE_REQUIRED", "个人资料上传已停用，请通过知识库上传原件、预览并构建。", 410)
 
     @app.get("/api/documents")
     async def documents(
-        user: str = Depends(current_user), active: RagRuntime = Depends(active_runtime)
+        user: str = Depends(current_user), active: Any = Depends(active_runtime)
     ) -> dict[str, Any]:
         return {"documents": await active.metadata.list_documents(user)}
 
-    @app.delete("/api/documents/{document_id}")
+    @app.delete("/api/documents/{document_id}", responses={202:{"description":"Deletion hidden in SQL; durable cleanup pending"}})
     async def delete_document(
         document_id: str,
+        response: Response,
         user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
+        active: Any = Depends(active_runtime),
     ) -> dict[str, str]:
+        if not active.settings.legacy_sync_enabled:
+            result = await active.metadata.schedule_cleanup(user, document_id)
+            response.status_code = 202 if result["status"] == "deleting" else 200
+            return result
         return await active.delete_document(user, document_id)
 
-    register_conversations(app, current_user, active_runtime)
-    register_evidence(app, current_user, active_runtime)
-    register_memories(app, current_user, active_runtime)
-    register_progress(app, current_user, active_runtime)
-    register_jobs(app, current_user, active_runtime)
+    if role != "knowledge":
+        from retrieval_graph.api.conversations import register_conversations
+        from retrieval_graph.api.evidence import register_evidence
+        from retrieval_graph.api.memories import register_memories
+        from retrieval_graph.api.progress import register_progress
+        from retrieval_graph.api.graph_query import register_graph_query
+        from retrieval_graph.support.api import register_support
+
+        register_conversations(app, current_user, active_runtime)
+        register_evidence(app, current_user, active_runtime)
+        register_memories(app, current_user, active_runtime)
+        register_progress(app, current_user, active_runtime)
+        register_graph_query(app, current_user, active_runtime)
+        register_support(app, current_user, active_runtime)
+    if role != "query":
+        from retrieval_graph.api.jobs import register_jobs
+        from retrieval_graph.api.processing import register_processing
+
+        register_jobs(app, current_user, active_runtime)
+        register_processing(app, current_user, active_runtime)
+    from retrieval_graph.api.knowledge import register_knowledge
+
     register_knowledge(app, current_user, active_runtime)
-    register_support(app, current_user, active_runtime)
 
     @app.post("/api/chat", response_model=ChatResponse)
     async def chat(
@@ -398,13 +412,17 @@ def create_app(
         request: Request,
         idempotency_key: str | None = Header(default=None, pattern=r"^[a-f0-9]{32}$"),
         user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
+        active: Any = Depends(active_runtime),
     ) -> ChatResponse:
         await active.rate_limiter.check(user, "chat")
         return await ConversationService(active).chat(
             user, body, idempotency_key or uuid4().hex, request.state.trace_id
         )
 
+    if role != "combined":
+        from retrieval_graph.api.routing import route_role
+
+        app.router.routes = [route for route in app.router.routes if not getattr(route, "methods", None) or not route.path.startswith("/api") or any(route_role(method, route.path) == role for method in route.methods)]
     return app
 
 

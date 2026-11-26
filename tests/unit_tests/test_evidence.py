@@ -8,18 +8,9 @@ from retrieval_graph.storage.models import ChunkRow, DocumentRow, TurnRow
 pytestmark = pytest.mark.anyio
 
 
-async def answered(client):
-    upload = await client.post(
-        "/api/documents",
-        files={
-            "file": (
-                "guide.md",
-                b"Synthetic retention is 30 days. Application needs approval.",
-                "text/markdown",
-            )
-        },
-    )
-    assert upload.status_code == 201
+async def answered(client, runtime):
+    # Seed a pre-migration personal document; new HTTP uploads are retired.
+    await runtime.ingest("alice", "guide.md", b"Synthetic retention is 30 days. Application needs approval.")
     reply = await client.post("/api/chat", json={"message": "What is the retention?"})
     assert reply.status_code == 200
     value = reply.json()
@@ -28,7 +19,7 @@ async def answered(client):
 
 
 async def test_owned_summary_and_full_chunk_are_read_only(client, runtime):
-    reply, path = await answered(client)
+    reply, path = await answered(client, runtime)
     async with runtime.metadata.session() as session:
         turn = await session.get(TurnRow, reply["turn_id"])
         before = copy.deepcopy(
@@ -68,8 +59,8 @@ async def test_owned_summary_and_full_chunk_are_read_only(client, runtime):
         assert all(before[k] == after[k] for k in before if k != "response")
 
 
-async def test_cross_user_thread_turn_and_unused_chunk_are_not_found(client):
-    reply, path = await answered(client)
+async def test_cross_user_thread_turn_and_unused_chunk_are_not_found(client, runtime):
+    reply, path = await answered(client, runtime)
     chunk_path = path + "/citations/" + reply["citations"][0]["chunk_id"]
     for target in [path, chunk_path]:
         assert (
@@ -96,25 +87,14 @@ async def test_cross_user_thread_turn_and_unused_chunk_are_not_found(client):
 async def test_changed_source_never_serves_saved_excerpt_or_new_generation(
     client, runtime, change
 ):
-    reply, path = await answered(client)
+    reply, path = await answered(client, runtime)
     citation = reply["citations"][0]
     if change in {"deleted", "reimported"}:
         assert (
             await client.delete("/api/documents/" + citation["document_id"])
         ).status_code == 200
         if change == "reimported":
-            assert (
-                await client.post(
-                    "/api/documents",
-                    files={
-                        "file": (
-                            "guide.md",
-                            b"Synthetic retention is 30 days. Application needs approval.",
-                            "text/markdown",
-                        )
-                    },
-                )
-            ).status_code == 201
+            await runtime.ingest("alice", "guide.md", b"Synthetic retention is 30 days. Application needs approval.")
     else:
         async with runtime.metadata.session() as session:
             row = await session.get(
@@ -137,7 +117,7 @@ async def test_changed_source_never_serves_saved_excerpt_or_new_generation(
 
 
 async def test_old_saved_response_without_turn_id_and_incomplete_turn(client, runtime):
-    reply, path = await answered(client)
+    reply, path = await answered(client, runtime)
     async with runtime.metadata.session() as session:
         row = await session.get(TurnRow, reply["turn_id"])
         row.response = {k: v for k, v in row.response.items() if k != "turn_id"}
@@ -191,17 +171,8 @@ async def test_memory_revocation_marks_historical_summary_without_reading_old_va
 
 
 async def test_existing_owned_but_uncited_chunk_is_not_readable(client, runtime):
-    reply, path = await answered(client)
-    await client.post(
-        "/api/documents",
-        files={
-            "file": (
-                "other.md",
-                b"Another completely separate synthetic source.",
-                "text/markdown",
-            )
-        },
-    )
+    reply, path = await answered(client, runtime)
+    await runtime.ingest("alice", "other.md", b"Another completely separate synthetic source.")
     from sqlalchemy import select
 
     async with runtime.metadata.session() as session:
@@ -217,7 +188,7 @@ async def test_existing_owned_but_uncited_chunk_is_not_readable(client, runtime)
 async def test_summary_nested_fields_are_bounded_and_unknown_values_not_exported(
     client, runtime
 ):
-    reply, path = await answered(client)
+    reply, path = await answered(client, runtime)
     async with runtime.metadata.session() as session:
         row = await session.get(TurnRow, reply["turn_id"])
         row.response = {

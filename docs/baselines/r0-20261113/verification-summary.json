@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-13",
+  "scope": "R0 only; no R1 implementation",
+  "python_results": [
+    {
+      "group": "baseline-tests",
+      "tests": 100,
+      "passed": 99,
+      "failed": [
+        "tests.unit_tests.test_workbench::test_workbench_and_whitelisted_assets_are_public_and_no_store"
+      ],
+      "skipped": 0,
+      "evidence": "private-evidence/r0-20261113/baseline-tests.xml"
+    },
+    {
+      "group": "compatibility-tests",
+      "tests": 1,
+      "passed": 1,
+      "failed": [],
+      "skipped": 0,
+      "evidence": "private-evidence/r0-20261113/compatibility-tests.xml"
+    },
+    {
+      "group": "known-failures",
+      "tests": 3,
+      "passed": 0,
+      "failed": [
+        "tests.unit_tests.test_bootstrap::test_bootstrap_migration_uses_frozen_shared_connection",
+        "tests.unit_tests.test_delivery::test_offline_ci_audit_rejects_scheduled_or_secret_backed_jobs[schedule]",
+        "tests.unit_tests.test_delivery::test_offline_ci_audit_rejects_scheduled_or_secret_backed_jobs[secret]"
+      ],
+      "skipped": 0,
+      "evidence": "private-evidence/r0-20261113/known-failures.xml"
+    }
+  ],
+  "frontend_tests": {
+    "passed": 28,
+    "failed": 0
+  },
+  "frontend_typecheck_build": "passed in restored source; original source unchanged",
+  "wheel_smoke": {
+    "status": "passed",
+    "package_import_isolated": true,
+    "openapi_equal": true,
+    "lifespan_started_and_closed": true,
+    "http": {
+      "/": 200,
+      "/assets/workbench.js": 200,
+      "/assets/workbench.css": 200,
+      "/api/auth/config": 200
+    },
+    "anonymous_knowledge": 401,
+    "authenticated_knowledge": 200,
+    "network": "socket.connect blocked",
+    "storage": "synthetic SQLite",
+    "models": "FakeProvider",
+    "vectors": "FakeVectors",
+    "real_model_calls": 0
+  },
+  "artifacts": {
+    "wheel_files_matched": 130,
+    "wheel_matches_pre_R0_source": true,
+    "frontend_rebuild_comparison": {
+      "workbench.js": {
+        "baseline": "ceaface347227e42c615e1589a557a903caba3d0abb0dc6c1b8ba75476ed2c12",
+        "rebuilt": "ceaface347227e42c615e1589a557a903caba3d0abb0dc6c1b8ba75476ed2c12",
+        "equal": true
+      },
+      "workbench.css": {
+        "baseline": "476f15be9844c51f01060a5d2acdddc1b53a4b2585b1766deb9c5602c618648a",
+        "rebuilt": "476f15be9844c51f01060a5d2acdddc1b53a4b2585b1766deb9c5602c618648a",
+        "equal": true
+      },
+      "workbench.html": {
+        "baseline": "a66c1f5328877064e5a3a51ba36d72ccffc7003b911e52f30f891ab45f4385b2",
+        "rebuilt": "a66c1f5328877064e5a3a51ba36d72ccffc7003b911e52f30f891ab45f4385b2",
+        "equal": true
+      }
+    },
+    "artifacts": {
+      "frontend-dist.zip": {
+        "sha256": "1875ba9c5bd41b03771cfd996579f3cf9e9e31af370562b16231853d14f1b258",
+        "bytes": 68412
+      },
+      "packaged-web.zip": {
+        "sha256": "18fad38734fd67285c6a46e9920a27792371b72edbd7f98957cb5a2a5345634f",
+        "bytes": 93358
+      },
+      "tracemind_rag-0.0.1-py3-none-any.whl": {
+        "sha256": "01313c6f156ebb26ec9d0ea31462671b8f82a609678b89650c845c4aa02eb236",
+        "bytes": 509821
+      }
+    }
+  },
+  "source_archive_sha256": "a9d5c694690e0134cc5afc7ef5c100fc70791431c735318fce373fbe9bd18d14",
+  "baseline_files": 328,
+  "database_write_operations": 0,
+  "real_model_calls": 0,
+  "known_failure_policy": "Record four existing failures; do not weaken tests or activate workflows in R0"
+}

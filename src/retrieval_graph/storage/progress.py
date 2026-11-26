@@ -18,12 +18,13 @@ TYPES = {
     "tool_started",
     "tool_finished",
     "evidence_checked",
+    "graph_retrieved",
     "terminal",
 }
 TEXT_VALUES = {
     "stage": {"route", "verify"},
     "tool": {"search_knowledge", "read_chunk", "rejected"},
-    "status": {"running", "completed", "retrying", "sufficient", "insufficient"},
+    "status": {"running", "completed", "retrying", "sufficient", "insufficient", "used", "fallback"},
     "outcome": {
         "answered",
         "needs_clarification",

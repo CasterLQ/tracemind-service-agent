@@ -10,7 +10,7 @@ const citations = computed(() => props.state.result?.citations || []);
 watch(() => props.state.busy, busy => { if (busy) tab.value = 'progress'; });
 watch(() => props.state.connected, () => { copied.value = false; tab.value = 'sources'; });
 function title(event: ProgressEvent) {
-  return ({ accepted: '请求已接收', planning: event.payload.stage === 'verify' ? '检查回答依据' : '分析问题与规划', tool_started: event.payload.tool === 'read_chunk' ? '读取原文块' : '检索知识库', tool_finished: '工具执行完成', evidence_checked: '证据校验完成', terminal: '回答已保存' })[event.type];
+  return ({ accepted: '请求已接收', planning: event.payload.stage === 'verify' ? '检查回答依据' : '分析问题与规划', tool_started: event.payload.tool === 'read_chunk' ? '读取原文块' : '检索知识库', tool_finished: '工具执行完成', graph_retrieved: event.payload.status === 'used' ? '图谱路径补查完成' : '采用基础检索结果', evidence_checked: '证据校验完成', terminal: '回答已保存' })[event.type];
 }
 function detail(event: ProgressEvent) {
   const values = [];

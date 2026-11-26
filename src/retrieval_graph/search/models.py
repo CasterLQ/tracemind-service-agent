@@ -5,7 +5,7 @@ from typing import Literal
 
 from langchain_core.documents import Document
 
-SearchMode = Literal["dense", "hybrid", "hybrid_rerank"]
+SearchMode = Literal["dense", "hybrid", "hybrid_rerank", "graph_hybrid"]
 
 
 @dataclass(frozen=True)
@@ -26,3 +26,4 @@ class SearchResult:
     effective_mode: str
     fallback_reasons: list[str] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    graph: dict = field(default_factory=dict)

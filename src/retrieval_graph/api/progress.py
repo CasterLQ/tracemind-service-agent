@@ -16,7 +16,6 @@ from starlette.types import Receive, Scope, Send
 from retrieval_graph.conversation_service import ConversationService
 from retrieval_graph.errors import AppError
 from retrieval_graph.schemas.models import ChatRequest, ChatResponse
-from retrieval_graph.services import RagRuntime
 
 
 def frame(value: dict[str, Any]) -> str:
@@ -66,7 +65,7 @@ class TurnStream(StreamingResponse):
 
 
 async def journal(
-    runtime: RagRuntime,
+    runtime: Any,
     user: str,
     thread: str,
     turn: str,
@@ -143,7 +142,7 @@ async def journal(
 def register_progress(
     app: FastAPI,
     current_user: Callable[..., Any],
-    active_runtime: Callable[..., RagRuntime],
+    active_runtime: Callable[..., Any],
 ) -> None:
     """Register a shared-execution POST and an owned, read-only reconnect endpoint."""
 
@@ -153,7 +152,7 @@ def register_progress(
         request: Request,
         idempotency_key: str | None = Header(default=None, pattern=r"^[a-f0-9]{32}$"),
         user: str = Depends(current_user),
-        runtime: RagRuntime = Depends(active_runtime),
+        runtime: Any = Depends(active_runtime),
     ) -> StreamingResponse:
         await runtime.rate_limiter.check(user, "chat")
         service = ConversationService(runtime)
@@ -184,7 +183,7 @@ def register_progress(
         follow: bool = True,
         last_event_id: str | None = Header(default=None),
         user: str = Depends(current_user),
-        runtime: RagRuntime = Depends(active_runtime),
+        runtime: Any = Depends(active_runtime),
     ) -> StreamingResponse:
         if last_event_id is not None:
             if (

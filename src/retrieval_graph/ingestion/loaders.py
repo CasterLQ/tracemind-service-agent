@@ -3,29 +3,14 @@
 import io
 import re
 from hashlib import sha256
-from pathlib import PurePosixPath
 
 from langchain_core.documents import Document
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from retrieval_graph.contracts.files import validate_file
 from retrieval_graph.errors import AppError
 from retrieval_graph.settings import Settings
-
-
-def validate_file(filename: str, content: bytes, settings: Settings) -> tuple[str, str]:
-    """Use the basename only; never write using the supplied filename."""
-    name = PurePosixPath(filename.replace("\\", "/")).name
-    kind = PurePosixPath(name).suffix.lower().lstrip(".")
-    if not name or len(name) > 255 or kind not in {"pdf", "md", "txt"}:
-        raise AppError(
-            "INVALID_FILE", "只支持文件名不超过 255 字符的 PDF、MD、TXT。", 422
-        )
-    if not content:
-        raise AppError("EMPTY_FILE", "文件为空。", 422)
-    if len(content) > settings.max_file_bytes:
-        raise AppError("FILE_TOO_LARGE", "文件超过大小限制。", 413)
-    return name, kind
 
 
 def load_pages(

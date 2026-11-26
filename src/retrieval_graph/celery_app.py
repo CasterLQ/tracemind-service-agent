@@ -42,21 +42,22 @@ def ingest_document(job_id: str) -> None:
 
 async def execute_job(job_id: str) -> None:
     """Create an event-loop-local runtime for this worker execution only."""
+    from retrieval_graph.apps.offline import index_application
     from retrieval_graph.metrics_worker import child_metrics
-    from retrieval_graph.providers.compatible import CompatibleProvider
-    from retrieval_graph.services import RagRuntime
-    from retrieval_graph.storage.milvus import MilvusStore
+    from retrieval_graph.offline.executor import JobExecutor
+    from retrieval_graph.storage.jobs import JobStore
     from retrieval_graph.storage.sql import MetadataStore
     from retrieval_graph.telemetry import configure_logging
 
     settings = Settings()
     configure_logging()
-    runtime = RagRuntime(settings, MetadataStore(settings), MilvusStore(settings), CompatibleProvider(settings))
+    metadata = MetadataStore(settings)
+    executor = JobExecutor(settings, JobStore(metadata), index_application)
     metrics = child_metrics(settings)
     try:
         with metrics.activate():
-            await runtime.ingest_jobs.execute(job_id)
+            await executor.execute(job_id)
     finally:
         if settings.metrics_enabled:
             await metrics.publish_once(settings, ttl=604800)
-        await runtime.close()
+        await metadata.close()

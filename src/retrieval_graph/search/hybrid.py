@@ -2,17 +2,16 @@
 
 import asyncio
 from time import perf_counter
-from typing import TYPE_CHECKING
+from typing import Any
 
+from retrieval_graph.contracts.search import EvidenceReader, VectorSearch
 from retrieval_graph.errors import AppError
 from retrieval_graph.knowledge_identity import knowledge_owner
 from retrieval_graph.observability import annotate, traced
+from retrieval_graph.providers.base import EmbeddingClient
 from retrieval_graph.search.bm25 import rank
 from retrieval_graph.search.models import SearchHit, SearchMode, SearchResult
 from retrieval_graph.telemetry import event
-
-if TYPE_CHECKING:
-    from retrieval_graph.services import RagRuntime
 
 
 def rrf(branches: list[list[SearchHit]]) -> list[SearchHit]:
@@ -34,24 +33,37 @@ def rrf(branches: list[list[SearchHit]]) -> list[SearchHit]:
 class SearchService:
     """Allow partial search degradation, never bypass SQL ownership checks."""
 
-    def __init__(self, runtime: "RagRuntime") -> None:
-        """Reuse the existing storage/provider boundaries."""
-        self.runtime = runtime
+    def __init__(self, settings: Any, evidence: EvidenceReader | None = None, vectors: VectorSearch | None = None,
+                 embedding: EmbeddingClient | None = None, reranker: Any = None, graph_recall: Any = None) -> None:
+        """Accept narrow ports; one-argument legacy callers remain compatible."""
+        if evidence is None:
+            legacy = settings
+            settings, evidence, vectors = legacy.settings, legacy.metadata, legacy.vectors
+            embedding = legacy.embedding_client
+            from retrieval_graph.search.rerank import ChatReranker
+            reranker = ChatReranker(legacy)
+            from retrieval_graph.search.graph_recall import GraphRecall
+            graph_recall = GraphRecall(legacy.metadata)
+        self.settings, self.evidence, self.vectors, self.embedding = settings, evidence, vectors, embedding
+        if self.vectors is None or self.embedding is None:
+            raise ValueError("Search requires explicit vector and embedding ports")
+        self.reranker = reranker
+        self.graph_recall = graph_recall
 
     async def dense(self, user: str, query: str) -> list[SearchHit]:
         """Filter generations before top-k and again after SQL retrieval."""
-        r = self.runtime
-        generations = await r.metadata.ready_generations(user)
+        r = self
+        generations = await r.evidence.ready_generations(user)
         if not generations:
             return []
-        vector = (await r.provider.embed([query]))[0]
+        vector = (await r.embedding.embed([query]))[0]
         hits = await r.vectors.search(
             knowledge_owner(user), vector, generations, r.settings.search_candidate_k
         )
         scores = {
             cid: score for cid, score in hits if score >= r.settings.min_similarity
         }
-        docs = await r.metadata.evidence(user, list(scores))
+        docs = await r.evidence.evidence(user, list(scores))
         return [
             SearchHit(
                 str(d.metadata["chunk_id"]),
@@ -64,8 +76,8 @@ class SearchService:
 
     async def lexical(self, user: str, query: str) -> list[SearchHit]:
         """Build an uncached bounded corpus; input limits bound CPU work."""
-        r = self.runtime
-        docs = await r.metadata.lexical_corpus(
+        r = self
+        docs = await r.evidence.lexical_corpus(
             user,
             max_chunks=r.settings.bm25_max_chunks,
             max_bytes=r.settings.bm25_max_bytes,
@@ -108,8 +120,8 @@ class SearchService:
                 raise AppError("SEARCH_UNAVAILABLE", "检索服务暂不可用。")
             effective = "hybrid" if len(good) == 2 else modes[0]
             candidates = rrf(good)
-        candidates = candidates[: self.runtime.settings.search_candidate_k]
-        docs = await self.runtime.metadata.evidence(
+        candidates = candidates[: self.settings.search_candidate_k]
+        docs = await self.evidence.evidence(
             user, [h.chunk_id for h in candidates]
         )
         expected = {(h.chunk_id, h.generation) for h in candidates}
@@ -122,24 +134,65 @@ class SearchService:
         result.timings_ms["retrieval"] = (perf_counter() - started) * 1000
         result.timings_ms["rerank"] = 0.0
         if mode == "hybrid_rerank":
-            from retrieval_graph.search.rerank import ChatReranker
-
             rerank_started = perf_counter()
-            reranked = await ChatReranker(self.runtime).rerank(query, docs)
+            if self.reranker is None:
+                raise AppError("RERANK_UNAVAILABLE", "此运行角色未配置重排服务。")
+            reranked = await self.reranker.rerank(query, docs)
             result.timings_ms["rerank"] = (perf_counter() - rerank_started) * 1000
             result.documents = reranked.documents
             if reranked.reason:
                 result.fallback_reasons.append(reranked.reason)
             else:
                 result.effective_mode += "_rerank"
+        result.documents = result.documents[: self.settings.retrieval_top_k]
+        if mode == "graph_hybrid":
+            result = await self._graph(user, query, result)
         event(
             "search_finished",
             requested_mode=mode,
             effective_mode=result.effective_mode,
             fallback_reasons=result.fallback_reasons,
-            selected=len(docs),
+            selected=len(result.documents),
             latency_ms=round((perf_counter() - started) * 1000, 2),
         )
-        result.documents = result.documents[: self.runtime.settings.retrieval_top_k]
         annotate(effective_mode=result.effective_mode, count=len(result.documents))
+        return result
+
+    async def _graph(self, user, query, result):
+        """Fuse complete graph paths while preserving the configured evidence budget."""
+        from retrieval_graph.search.graph_recall import RECOVERABLE
+
+        started = perf_counter()
+        try:
+            if self.graph_recall is None:
+                raise AppError("GRAPH_CONTEXT_REQUIRED", "当前读取端口未配置图谱。", 409)
+            async with asyncio.timeout(2):
+                graph = await self.graph_recall.recall(user, query, maximum_chunks=self.settings.retrieval_top_k)
+            if not graph["paths"]:
+                raise AppError("GRAPH_PATH_NOT_FOUND", "证据预算内没有完整图谱路径。", 409)
+            documents = await self.evidence.evidence(user, graph["chunk_ids"])
+            expected = {a["source"]["chunk_id"]: a["source"]["generation"] for p in graph["paths"] for a in p["assertions"]}
+            if {d.metadata["chunk_id"]: d.metadata["generation"] for d in documents} != expected:
+                raise AppError("GRAPH_SOURCE_CHANGED", "图谱原文已变化。", 409)
+            by_id = {d.metadata["chunk_id"]: d for d in documents}
+            selected = [by_id[cid] for cid in graph["chunk_ids"]]
+            selected_ids = set(graph["chunk_ids"])
+            for document in result.documents:
+                if document.metadata["chunk_id"] not in selected_ids:
+                    selected.append(document)
+                    selected_ids.add(document.metadata["chunk_id"])
+            result.documents = selected[:self.settings.retrieval_top_k]
+            result.graph = graph | {"status": "used"}
+            result.effective_mode = "graph_hybrid"
+        except TimeoutError:
+            result.fallback_reasons.append("GRAPH_RECALL_TIMEOUT")
+            result.graph = {"status": "fallback", "paths": []}
+        except AppError as error:
+            if error.code not in RECOVERABLE | {"GRAPH_PATH_NOT_FOUND"}:
+                raise
+            result.fallback_reasons.append(error.code)
+            result.graph = {"status": "fallback", "paths": []}
+        result.timings_ms["graph"] = (perf_counter() - started) * 1000
+        event("graph_retrieval_finished", effective_mode=result.effective_mode, status=result.graph["status"],
+              paths=len(result.graph["paths"]), latency_ms=round(result.timings_ms["graph"], 2))
         return result

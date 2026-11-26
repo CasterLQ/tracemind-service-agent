@@ -74,7 +74,7 @@ try {
     if ($CheckOnly) { $exitCode = 0 }
     else {
         $displayHost = if ($BindHost -in @('0.0.0.0', '127.0.0.1')) { '127.0.0.1' } else { '[::1]' }
-        Write-Host "TraceMind RAG: http://${displayHost}:$Port/ (single worker). API: http://${displayHost}:$Port/docs . Press Ctrl+C to stop this server."
+        Write-Host "TraceMind API: http://${displayHost}:$Port/docs (single worker). Start web separately: npm --prefix frontend run dev (port 5173). Press Ctrl+C to stop API."
         & uv @runOptions uvicorn retrieval_graph.api.app:app --host $BindHost --port $Port --workers 1
         $exitCode = $LASTEXITCODE
     }

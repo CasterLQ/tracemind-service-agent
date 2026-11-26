@@ -14,6 +14,7 @@ class StrictModel(BaseModel):
 class RunRequest(StrictModel):
     """Accept a bounded user request."""
 
+    knowledge_base_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     message: str = Field(min_length=1, max_length=2000)
     asset_code: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
 

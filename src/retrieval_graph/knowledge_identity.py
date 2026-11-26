@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from hashlib import sha256
 
 index_scope: ContextVar[tuple[str, str] | None] = ContextVar("knowledge_index_scope", default=None)
+knowledge_actor: ContextVar[str | None] = ContextVar("knowledge_actor", default=None)
 
 
 def knowledge_owner(user: str) -> str:

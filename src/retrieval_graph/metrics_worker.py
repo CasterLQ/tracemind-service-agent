@@ -21,13 +21,12 @@ def child_metrics(settings: Settings) -> Metrics:
     return _child_metrics
 
 
-def install_worker_metrics(settings: Settings) -> None:
-    """Start a heartbeat only after Celery has constructed the prefork pool."""
-    if not settings.metrics_enabled:
-        return
+def install_worker_metrics(settings: Settings, *, processing: bool = False) -> None:
+    """Start role liveness after pool readiness, even with metrics disabled."""
     from celery.signals import worker_ready, worker_shutdown  # type: ignore[import-untyped]
 
     stop = threading.Event()
+    heartbeat = "processing_worker_heartbeat" if processing else "worker_heartbeat"
 
     def beat() -> None:
         client = Redis.from_url(
@@ -37,7 +36,7 @@ def install_worker_metrics(settings: Settings) -> None:
             while not stop.is_set():
                 try:
                     client.set(
-                        settings.metrics_redis_prefix + "worker_heartbeat",
+                        settings.metrics_redis_prefix + heartbeat,
                         json.dumps({"published_at": time()}),
                         ex=45,
                     )

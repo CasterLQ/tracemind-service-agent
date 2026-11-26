@@ -57,16 +57,12 @@ def pdf_bytes(text="Synthetic PDF source."):
 async def test_import_chat_citations_dedup_delete(
     client, runtime, filename, content, page
 ):
-    response = await client.post("/api/documents", files={"file": (filename, content)})
-    assert response.status_code == 201, response.text
-    document = response.json()
+    document, duplicate_flag = await runtime.ingest("alice", filename, content)
+    assert not duplicate_flag
     assert document["status"] == "ready" and document["chunk_count"] >= 1
     calls = runtime.provider.embed_calls
-    duplicate = await client.post("/api/documents", files={"file": (filename, content)})
-    assert (
-        duplicate.status_code == 200
-        and duplicate.json()["document_id"] == document["document_id"]
-    )
+    duplicate, duplicate_flag = await runtime.ingest("alice", filename, content)
+    assert duplicate_flag and duplicate["document_id"] == document["document_id"]
     assert runtime.provider.embed_calls == calls
     response = await client.post("/api/chat", json={"message": "资料说了什么？"})
     assert response.status_code == 200, response.text
@@ -91,15 +87,11 @@ async def test_import_chat_citations_dedup_delete(
     assert (await client.get("/api/documents")).json()["documents"] == []
 
 
-async def test_user_identity_and_thread_isolation(client):
+async def test_user_identity_and_thread_isolation(client, runtime):
     assert (
         await client.get("/api/documents", headers={"Authorization": ""})
     ).status_code == 401
-    uploaded = (
-        await client.post(
-            "/api/documents", files={"file": ("a.txt", b"Private source")}
-        )
-    ).json()
+    uploaded, _ = await runtime.ingest("alice", "a.txt", b"Private source")
     thread = (await client.post("/api/chat", json={"message": "source?"})).json()[
         "thread_id"
     ]
@@ -158,9 +150,7 @@ async def test_failed_new_chat_does_not_exhaust_session_capacity(
 
 
 async def test_forged_and_deleted_during_generation_citations(client, runtime):
-    doc = (
-        await client.post("/api/documents", files={"file": ("a.txt", b"Known source")})
-    ).json()
+    doc, _ = await runtime.ingest("alice", "a.txt", b"Known source")
     runtime.provider.bad_citation = True
     response = await client.post("/api/chat", json={"message": "source?"})
     assert response.json()["reason"] == "invalid_or_stale_citation"
@@ -273,10 +263,10 @@ async def test_runtime_identity_change_keeps_durable_history(client, runtime):
         ("x.txt", b"\x00bad", "INVALID_TEXT"),
     ],
 )
-async def test_invalid_uploads(client, name, content, code):
-    response = await client.post("/api/documents", files={"file": (name, content)})
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == code
+async def test_invalid_uploads(runtime, name, content, code):
+    with pytest.raises(AppError) as exc:
+        await runtime.ingest("alice", name, content)
+    assert exc.value.code == code
 
 
 async def test_pdf_empty_encrypted_limits_and_stable_chunking(runtime):
@@ -302,7 +292,8 @@ async def test_pdf_empty_encrypted_limits_and_stable_chunking(runtime):
 
 
 async def test_actual_body_limit_including_chunked_upload(runtime):
-    settings = runtime.settings.model_copy(update={"max_file_bytes": 16})
+    runtime.settings.max_file_bytes = 16
+    settings = runtime.settings
     app = create_app(settings=settings, runtime=runtime)
     async with (
         app.router.lifespan_context(app),
@@ -312,8 +303,9 @@ async def test_actual_body_limit_including_chunked_upload(runtime):
             headers={"Authorization": "Bearer " + "a" * 32},
         ) as client,
     ):
+        kb = (await client.post("/api/knowledge-bases", json={"name":"limits"})).json()["knowledge_base_id"]
         response = await client.post(
-            "/api/documents", files={"file": ("big.txt", b"x" * 17)}
+            f"/api/knowledge-bases/{kb}/sources", files={"file": ("big.txt", b"x" * 17)}
         )
         assert response.status_code == 413
 
@@ -330,8 +322,11 @@ async def test_actual_body_limit_including_chunked_upload(runtime):
 
 
 async def test_model_failure_does_not_leak_secret_values(client, runtime):
-    runtime.provider.fail_embed = True
-    response = await client.post("/api/documents", files={"file": ("a.txt", b"Source")})
+    await runtime.ingest("alice", "a.txt", b"Source")
+    async def fail(*args, **kwargs):
+        raise AppError("MODEL_UNAVAILABLE", "模型暂不可用。", 503)
+    runtime.provider.complete = fail
+    response = await client.post("/api/chat", json={"message":"source?"})
     assert response.status_code == 503
     assert "trace_id" in response.json()["error"]
     assert "Traceback" not in response.text and "MYSQL_DSN" not in response.text

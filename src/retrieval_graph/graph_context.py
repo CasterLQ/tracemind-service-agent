@@ -9,14 +9,14 @@ from retrieval_graph.search.models import SearchMode
 from retrieval_graph.storage.conversations import TurnClaim
 
 if TYPE_CHECKING:
-    from retrieval_graph.services import RagRuntime
+    from retrieval_graph.online.query import QueryService
 
 
 @dataclass
 class GraphContext:
     """Rebuild trusted execution dependencies for each attempt or resumed turn."""
 
-    runtime: "RagRuntime"
+    runtime: "QueryService"
     user_id: str
     mode: SearchMode
     budget: CallBudget

@@ -3,14 +3,75 @@
 	auto_https disable_redirects
 }
 
+(api_proxy) {
+	request_body {
+		max_size 11MB
+	}
+	header Cache-Control no-store
+	reverse_proxy {args[0]} {
+		flush_interval -1
+		transport http {
+			response_header_timeout 200s
+		}
+	}
+}
+
 https://{$TRACEMIND_SITE_HOST:192.168.88.128}:8443 {
 	tls internal
 	header {
 		X-Content-Type-Options nosniff
-		Referrer-Policy same-origin
+		Referrer-Policy no-referrer
 	}
-	reverse_proxy api:8000 {
-		flush_interval -1
+	@schema path /openapi.json
+	@management path /api /api/* /health /docs /docs/* /redoc
+
+	@query_delete {
+		method DELETE
+		path_regexp query_delete ^(/api/conversations/[^/]+|/api/knowledge\-bases/[^/]+/conversations/[^/]+|/api/memories/[^/]+)$
+	}
+
+	@query_get {
+		method GET
+		path_regexp query_get ^(/api/conversations|/api/conversations/[^/]+/messages|/api/conversations/[^/]+/turns/[^/]+|/api/conversations/[^/]+/turns/[^/]+/citations/[^/]+|/api/conversations/[^/]+/turns/[^/]+/events|/api/knowledge\-bases/[^/]+/conversations|/api/knowledge\-bases/[^/]+/conversations/[^/]+/handoff|/api/knowledge\-bases/[^/]+/conversations/[^/]+/messages|/api/knowledge\-bases/[^/]+/conversations/[^/]+/turns/[^/]+|/api/knowledge\-bases/[^/]+/conversations/[^/]+/turns/[^/]+/citations/[^/]+|/api/knowledge\-bases/[^/]+/handoffs|/api/knowledge\-bases/[^/]+/handoffs/[^/]+|/api/knowledge\-bases/[^/]+/service\-access|/api/memories|/api/memories/settings|/api/support/runs|/api/support/runs/[^/]+|/api/support/tickets/[^/]+)$
+	}
+
+	@query_post {
+		method POST
+		path_regexp query_post ^(/api/chat|/api/chat/stream|/api/knowledge\-bases/[^/]+/chat|/api/knowledge\-bases/[^/]+/conversations|/api/knowledge\-bases/[^/]+/conversations/[^/]+/handoff|/api/knowledge\-bases/[^/]+/feedback|/api/knowledge\-bases/[^/]+/handoffs/[^/]+/actions|/api/knowledge\-bases/[^/]+/versions/[^/]+/graph/evidence|/api/knowledge\-bases/[^/]+/versions/[^/]+/graph/query|/api/support/actions/[^/]+/cancel|/api/support/actions/[^/]+/confirm|/api/support/runs|/api/support/runs/[^/]+/reply)$
+	}
+
+	@query_put {
+		method PUT
+		path_regexp query_put ^(/api/memories/settings)$
+	}
+
+	route {
+		handle @schema {
+			reverse_proxy web:5173
+		}
+
+		handle @query_delete {
+			import api_proxy query-api:8000
+		}
+
+		handle @query_get {
+			import api_proxy query-api:8000
+		}
+
+		handle @query_post {
+			import api_proxy query-api:8000
+		}
+
+		handle @query_put {
+			import api_proxy query-api:8000
+		}
+
+		handle @management {
+			import api_proxy knowledge-api:8000
+		}
+		handle {
+			reverse_proxy web:5173
+		}
 	}
 }
 

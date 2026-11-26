@@ -60,14 +60,15 @@ async def test_scope_applies_to_dense_lexical_and_read(runtime):
 
 @pytest.mark.anyio
 async def test_scoped_upload_is_immutable(client):
+    kb = (await client.post("/api/knowledge-bases", json={"name":"scopes"})).json()["knowledge_base_id"]
     response = await client.post(
-        "/api/documents",
+        f"/api/knowledge-bases/{kb}/sources",
         files={"file": ("manual.txt", b"A manual", "text/plain")},
         data={"knowledge_model": "A", "knowledge_version": "1"},
     )
-    assert response.status_code == 201 and response.json()["knowledge_version"] == "1"
+    assert response.status_code == 201 and response.json()["profile"]["knowledge_version"] == "1"
     response = await client.post(
-        "/api/documents",
+        f"/api/knowledge-bases/{kb}/sources",
         files={"file": ("manual.txt", b"A manual", "text/plain")},
         data={"knowledge_model": "B", "knowledge_version": "1"},
     )
@@ -77,7 +78,7 @@ async def test_scoped_upload_is_immutable(client):
     )
     assert response.status_code == 422
     response = await client.post("/api/chat", json={"message": "E07怎么处理？"})
-    assert response.status_code == 200 and response.json()["outcome"] == "needs_clarification"
+    assert response.status_code == 200 and not response.json()["citations"]
 
 
 @pytest.mark.anyio

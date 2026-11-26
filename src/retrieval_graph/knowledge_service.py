@@ -3,18 +3,22 @@
 import asyncio
 import json
 from hashlib import sha256
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import defer
 
-from retrieval_graph.auth_service import audit, require_active
+from retrieval_graph.auth_service import audit
+from retrieval_graph.contracts.files import validate_file
 from retrieval_graph.errors import AppError
-from retrieval_graph.ingestion.loaders import load_pages, make_chunks, validate_file
 from retrieval_graph.ingestion.profiles import IngestProfile
-from retrieval_graph.services import RagRuntime
+from retrieval_graph.knowledge_access import access
+from retrieval_graph.knowledge_scope import parse_scope
+
+if TYPE_CHECKING:
+    from retrieval_graph.services import RagRuntime
 from retrieval_graph.storage.accounts import AccountRow
 from retrieval_graph.storage.handoffs import HandoffRow
 from retrieval_graph.storage.jobs import public_job_without_content
@@ -74,33 +78,24 @@ def library_view(row: LibraryRow, role: str) -> dict[str, Any]:
 class KnowledgeService:
     """Use existing fenced ingestion and retain authorization in the application."""
 
-    def __init__(self, runtime: RagRuntime):
+    def __init__(self, runtime: "RagRuntime"):
         """Reuse shared runtime lifecycle; never mutate global splitter settings."""
         self.runtime = runtime
         self.metadata = runtime.metadata
 
     async def access(self, session: Any, user: str, kb: str, permission: str = "read", *, lock: bool = False) -> tuple[LibraryRow, str]:
         """Check current membership; lock the library first for serialized mutations."""
-        await require_active(session)
-        query = select(LibraryRow).where(LibraryRow.knowledge_base_id == kb, LibraryRow.status == "active")
-        row = await session.scalar(query.with_for_update() if lock else query)
-        member = await session.get(MemberRow, (kb, user)) if row else None
-        if row is None or member is None:
-            raise AppError("NOT_FOUND", "知识库不存在或不可访问。", 404)
-        allowed = {"read": {"reader", "editor", "admin"}, "write": {"editor", "admin"}, "admin": {"admin"}}
-        if member.role not in allowed[permission]:
-            raise AppError("FORBIDDEN", "当前知识库角色没有此操作权限。", 403)
-        return row, member.role
+        return await access(session, user, kb, permission, lock=lock)
 
     async def authorize(self, user: str, kb: str, permission: str = "read") -> str:
         """Return the current role for request and post-execution checks."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             _, role = await self.access(session, user, kb, permission)
             return role
 
     async def create(self, user: str, body: LibraryInput) -> dict[str, Any]:
         """Create a private library with its immutable owner administrator."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             count = await session.scalar(select(func.count()).select_from(LibraryRow).where(LibraryRow.owner_id == user, LibraryRow.status == "active"))
             if count and count >= 20:
                 raise AppError("LIBRARY_LIMIT", "首批每位用户最多20个知识库。", 409)
@@ -113,13 +108,13 @@ class KnowledgeService:
 
     async def listing(self, user: str) -> list[dict[str, Any]]:
         """Return only libraries with a current membership."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             rows = await session.execute(select(LibraryRow, MemberRow.role).join(MemberRow).where(MemberRow.user_id == user, LibraryRow.status == "active").order_by(LibraryRow.created_at.desc()).limit(100))
             return [library_view(row, role) for row, role in rows]
 
     async def members(self, user: str, kb: str) -> list[dict[str, Any]]:
         """Restrict membership enumeration to administrators."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             await self.access(session, user, kb, "admin")
             rows = await session.scalars(select(MemberRow).where(MemberRow.knowledge_base_id == kb))
             return [dict(user_id=row.user_id, role=row.role, can_handle=row.can_handle) for row in rows]
@@ -128,7 +123,7 @@ class KnowledgeService:
         """Serialize grants/revocations and protect the original owner from removal."""
         if role is not None and self.runtime.settings.auth_mode == "dev" and (target not in self.runtime.settings.dev_auth_tokens.values() or target.startswith(("kb:", "kbs:"))):
             raise AppError("UNKNOWN_MEMBER", "用户未配置登录身份。", 422)
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             library, _ = await self.access(session, user, kb, "admin", lock=True)
             if role is not None and self.runtime.settings.auth_mode == "session":
                 account=await session.get(AccountRow,target)
@@ -146,14 +141,18 @@ class KnowledgeService:
             else:
                 session.add(MemberRow(knowledge_base_id=kb, user_id=target, role=role))
 
-    async def upload(self, user: str, kb: str, filename: str, content: bytes) -> dict[str, Any]:
+    async def upload(self, user: str, kb: str, filename: str, content: bytes, model: str | None = None, version: str | None = None) -> dict[str, Any]:
         """Retain an original once per library without calling the embedding provider."""
+        scope = parse_scope(model, version)
         name, kind = validate_file(filename, content, self.runtime.settings)
         digest = sha256(content).hexdigest()
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             library, _ = await self.access(session, user, kb, "write", lock=True)
             existing = await session.scalar(select(SourceRow).where(SourceRow.knowledge_base_id == kb, SourceRow.sha256 == digest))
             if existing:
+                requested = scope.model_dump() if scope else {"knowledge_model": None, "knowledge_version": None}
+                if any(existing.profile.get(key) != value for key, value in requested.items()):
+                    raise AppError("SOURCE_SCOPE_CONFLICT", "相同原件已使用其他型号/版本范围，请核对已有原件。", 409)
                 return self.source_view(existing)
             count, size = (await session.execute(select(func.count(), func.coalesce(func.sum(SourceRow.size_bytes), 0)).where(SourceRow.knowledge_base_id == kb))).one()
             if count >= 100 or size + len(content) > 100 * 1024 * 1024:
@@ -161,7 +160,7 @@ class KnowledgeService:
             values = self.runtime.settings.model_dump()
             values.update(Recipe.model_validate(library.recipe).model_dump(exclude={"cleaning"}))
             options = type(self.runtime.settings).model_validate(values)
-            profile = IngestProfile.capture(options, source_type=kind).model_dump()
+            profile = IngestProfile.capture(options, model, version, source_type=kind).model_dump()
             row = SourceRow(source_id=uuid4().hex, knowledge_base_id=kb, uploaded_by=user,
                             filename=name, sha256=digest, content=content, size_bytes=len(content), profile=profile)
             session.add(row)
@@ -175,7 +174,7 @@ class KnowledgeService:
 
     async def source(self, user: str, kb: str, source: str, permission: str = "read") -> SourceRow:
         """Read an owned source only after checking its library membership."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             await self.access(session, user, kb, permission)
             row = await session.scalar(select(SourceRow).where(SourceRow.knowledge_base_id == kb, SourceRow.source_id == source))
             if row is None:
@@ -184,13 +183,15 @@ class KnowledgeService:
 
     async def sources(self, user: str, kb: str) -> list[dict[str, Any]]:
         """Join authoritative job status to source metadata without exposing payloads."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             await self.access(session, user, kb)
             rows = await session.execute(select(SourceRow, IngestJobRow).options(defer(SourceRow.content), defer(IngestJobRow.content)).outerjoin(IngestJobRow, SourceRow.job_id == IngestJobRow.job_id).where(SourceRow.knowledge_base_id == kb).order_by(SourceRow.created_at.desc()))
             return [{**self.source_view(row), "job": {**public_job_without_content(job), "can_retry": job.status == "failed" and job.last_error != "DOCUMENT_REMOVED" and job.expires_at > utcnow() and job.attempts < 3} if job else None} for row, job in rows]
 
     def inspect(self, row: SourceRow) -> dict[str, Any]:
         """Run the same bounded parser/splitter used by the worker, without models."""
+        from retrieval_graph.ingestion.loaders import load_pages, make_chunks
+
         options = IngestProfile.model_validate(row.profile).settings_for(self.runtime.settings)
         pages = load_pages(row.content, row.profile["source_type"], options)
         chunks = make_chunks(pages, row.source_id, "kb:" + row.knowledge_base_id, row.filename, "0" * 32, options)
@@ -217,7 +218,7 @@ class KnowledgeService:
         """Require preview agreement and queue the immutable source profile."""
         if not self.runtime.settings.async_ingest_enabled:
             raise AppError("ASYNC_INGEST_DISABLED", "请启用后台导入并启动Linux Worker。", 409)
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             await self.access(session,user,kb,"write",lock=True)
             version = await session.scalar(select(VersionRow.version_id).where(VersionRow.knowledge_base_id == kb).limit(1))
             if version:
@@ -226,7 +227,7 @@ class KnowledgeService:
         preview = await asyncio.to_thread(self.inspect, row)
         if fingerprint != preview["preview_hash"]:
             raise AppError("PREVIEW_STALE", "配置或原文件已变化，请重新预览。", 409)
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             await self.access(session, user, kb, "write", lock=True)
             if await session.scalar(select(VersionRow.version_id).where(VersionRow.knowledge_base_id == kb).limit(1)):
                 raise AppError("VERSION_WORKFLOW_REQUIRED","请通过版本构建索引。",409)
@@ -237,10 +238,21 @@ class KnowledgeService:
             current.job_id = job["job_id"]
             return job
 
+    async def delete_index(self, user: str, kb: str, document: str) -> dict[str, str]:
+        """Hide the index atomically with authorization, then clean vectors unlocked."""
+        async with self.metadata.uow() as session:
+            await self.access(session, user, kb, "write", lock=True)
+            if await session.scalar(select(VersionRow.version_id).where(VersionRow.knowledge_base_id == kb).limit(1)):
+                raise AppError("VERSION_RETAINED", "版本保留期间不能删除原索引。", 409)
+            if not self.runtime.settings.legacy_sync_enabled:
+                return await self.metadata.schedule_cleanup("kb:" + kb, document)
+            row = await self.metadata.begin_delete("kb:" + kb, document)
+        return await self.runtime.ingestion().cleanup_document(row)
+
     async def remove_source(self, user: str, kb: str, source: str) -> None:
         """Require quiescent tasks and explicit index deletion before dropping originals."""
         row = await self.source(user, kb, source, "write")
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             await self.access(session, user, kb, "write", lock=True)
             versions = (await session.scalars(select(VersionRow).where(VersionRow.knowledge_base_id == kb))).all()
             if any(any(item["source_id"] == source for item in v.sources) for v in versions):
@@ -259,7 +271,7 @@ class KnowledgeService:
 
     async def remove(self, user: str, kb: str) -> None:
         """Archive an empty library; require explicit source cleanup first."""
-        async with self.metadata.session() as session:
+        async with self.metadata.uow() as session:
             row, _ = await self.access(session, user, kb, "admin", lock=True)
             count = await session.scalar(select(func.count()).select_from(SourceRow).where(SourceRow.knowledge_base_id == kb))
             if count:

@@ -43,6 +43,8 @@ def public_summary(response: ChatResponse) -> dict[str, Any]:
             "requested_mode": mode[:32] if isinstance(mode, str) else None,
             "effective_modes": strings(response.retrieval.get("effective_modes")),
             "fallback_reasons": strings(response.retrieval.get("fallback_reasons")),
+            **({"graph_context_paths": response.retrieval["graph_context_paths"]}
+               if type(response.retrieval.get("graph_context_paths")) is int and 0 <= response.retrieval["graph_context_paths"] <= 100 else {}),
         },
         "memory": {"status": status[:32] if isinstance(status, str) else None},
     }

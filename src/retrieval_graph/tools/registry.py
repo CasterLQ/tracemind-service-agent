@@ -13,7 +13,7 @@ from retrieval_graph.search.hybrid import SearchService
 from retrieval_graph.search.models import SearchMode, SearchResult
 
 if TYPE_CHECKING:
-    from retrieval_graph.services import RagRuntime
+    from retrieval_graph.online.query import QueryService
 
 
 class SearchArguments(BaseModel):
@@ -41,7 +41,7 @@ class ToolResult:
 class ToolRegistry:
     """Expose exactly two read-only operations."""
 
-    def __init__(self, runtime: "RagRuntime", mode: SearchMode) -> None:
+    def __init__(self, runtime: "QueryService", mode: SearchMode) -> None:
         """Bind identity-independent dependencies and server-selected mode."""
         self.runtime, self.mode = runtime, mode
 

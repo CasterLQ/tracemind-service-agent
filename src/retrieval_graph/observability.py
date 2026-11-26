@@ -113,7 +113,7 @@ class SafeExporter:
 class Observer:
     """Own an optional SDK and bounded exporter lifecycle for one runtime."""
 
-    def __init__(self, settings: "Settings", *, exporter: Any = None) -> None:
+    def __init__(self, settings: "Settings", *, exporter: Any = None, component: str = "rag") -> None:
         """Initialize only the requested optional SDK without global registration."""
         self.provider: Any = None
         self.tracer: Any = None
@@ -130,7 +130,7 @@ class Observer:
             from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
 
             self.provider = TracerProvider(
-                resource=Resource({"service.name": "tracemind-rag"}),
+                resource=Resource({"service.name": "tracemind-" + component}),
                 sampler=ParentBased(
                     TraceIdRatioBased(settings.observability_sample_ratio)
                 ),
@@ -189,15 +189,24 @@ class Observer:
 
 @contextmanager
 def span(
-    name: str, *, attributes: dict[str, object] | None = None
+    name: str, *, attributes: dict[str, object] | None = None,
+    parent_context: dict[str, str] | None = None,
 ) -> Iterator[SpanHandle]:
     """Create a span without recording exception messages or stack traces."""
     observer = active_observer.get()
     if observer is None or observer.tracer is None or observer.closed:
         yield SpanHandle()
         return
+    options = {}
+    if parent_context:
+        from opentelemetry.trace.propagation.tracecontext import (
+            TraceContextTextMapPropagator,
+        )
+
+        options["context"] = TraceContextTextMapPropagator().extract(parent_context)
     with observer.tracer.start_as_current_span(
         name,
+        **options,
         attributes=safe_attributes(attributes or {}),
         record_exception=False,
         set_status_on_exception=False,
@@ -238,6 +247,19 @@ def current_trace_id() -> str | None:
 
     context = get_current_span().get_span_context()
     return f"{context.trace_id:032x}" if context.is_valid else None
+
+
+def capture_trace_context() -> dict[str, str] | None:
+    """Persist only the active local W3C parent, excluding baggage and payloads."""
+    if current_trace_id() is None:
+        return None
+    from opentelemetry.trace.propagation.tracecontext import (
+        TraceContextTextMapPropagator,
+    )
+
+    carrier: dict[str, str] = {}
+    TraceContextTextMapPropagator().inject(carrier)
+    return {key: value for key, value in carrier.items() if key in {"traceparent", "tracestate"}}
 
 
 def annotate(**attributes: object) -> None:

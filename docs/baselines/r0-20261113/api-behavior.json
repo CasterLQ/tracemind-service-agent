@@ -1,0 +1,34 @@
+{
+  "status": "current contract supplement, not a v2 implementation",
+  "error_shape": {
+    "error": {
+      "code": "string",
+      "message": "string",
+      "trace_id": "string"
+    }
+  },
+  "dynamic_errors": [
+    401,
+    403,
+    404,
+    409,
+    410,
+    413,
+    422,
+    429,
+    500,
+    503
+  ],
+  "notes": [
+    "Declared OpenAPI responses are incomplete for AppError and generic dict responses; preserve observed semantics.",
+    "POST /api/documents, /api/document-jobs and /api/document-jobs/{job_id}/retry return 410 after authentication.",
+    "POST knowledge source build returns 202; version build returns 200 today.",
+    "DELETE knowledge member/source/library returns 204; do not parse JSON on empty success.",
+    "Conversation DELETE may return 200 or 202 according to cleanup state.",
+    "POST /api/chat/stream and GET turn/events return text/event-stream; events are progress, not answer token streaming.",
+    "Event replay uses after (0..200) and Last-Event-ID (0..200), choosing max; replay does not regenerate.",
+    "Knowledge chat uses Idempotency-Key; absent keys are server-generated, so retries must retain the original key.",
+    "Support confirm returns the ticket object directly with ticket_id; no ticket wrapper.",
+    "Public chat Citation lacks generation; support internal evidence includes generation. Do not pass public citations directly to support draft preparation."
+  ]
+}

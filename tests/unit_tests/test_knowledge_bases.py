@@ -115,3 +115,15 @@ async def test_revocation_during_answer_withholds_response(client, runtime):
     runtime.provider.before_answer = revoke
     response = await client.post(base + "/chat", json={"message": "说明资料"}, headers=BOB)
     assert response.status_code == 404, response.text
+    from sqlalchemy import func, select
+
+    from retrieval_graph.knowledge_identity import session_owner
+    from retrieval_graph.storage.models import MessageRow, TurnRow
+    owner = session_owner(kb, "bob")
+    async with runtime.metadata.session() as session:
+        assert await session.scalar(select(func.count()).select_from(TurnRow).where(
+            TurnRow.user_id == owner, TurnRow.status == "completed"
+        )) == 0
+        assert await session.scalar(select(func.count()).select_from(MessageRow).where(
+            MessageRow.user_id == owner, MessageRow.role == "ai"
+        )) == 0

@@ -200,15 +200,7 @@ def audit_wheel(root: Path, wheel: Path | None = None) -> dict[str, Any]:
             ),
             root / "scripts/start_demo.ps1",
         ]
-        for path in sorted((root / "src/retrieval_graph/web").glob("*")):
-            if path.is_file() and path.suffix in {
-                ".html",
-                ".css",
-                ".js",
-                ".mjs",
-                ".svg",
-            }:
-                data.append(path)
+        assert not any('/web/' in name for name in archive.namelist()), "Backend wheel contains frontend assets"
         for path in data:
             name = (
                 path.relative_to(root / "src").as_posix()

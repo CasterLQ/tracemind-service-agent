@@ -77,13 +77,13 @@ async def test_queue_failure_preserves_sql_job_and_bounded_dispatch(runtime, mon
 async def test_async_api_requires_auth_and_returns_owned_jobs_only(client, runtime):
     runtime.settings.async_ingest_enabled = True
     response = await client.post('/api/document-jobs', files={'file': ('notes.txt', b'Iris port 8101.', 'text/plain')})
-    assert response.status_code == 202
-    job = response.json()
+    assert response.status_code == 410
+    job = await runtime.ingest_jobs.submit('alice', 'notes.txt', b'Iris port 8101.')
     assert 'content' not in job
     listing = (await client.get('/api/document-jobs')).json()
     assert listing['enabled'] and len(listing['jobs']) == 1
     assert (await client.get('/api/document-jobs/'+job['job_id'], headers={'Authorization':'Bearer '+'b'*32})).status_code == 404
-    assert (await client.post('/api/document-jobs', files={'file': ('bad.exe', b'bad', 'text/plain')})).status_code == 422
+    assert (await client.post('/api/document-jobs', files={'file': ('bad.exe', b'bad', 'text/plain')})).status_code == 410
 
 
 async def test_crashed_job_does_not_restore_a_deleted_document(runtime):

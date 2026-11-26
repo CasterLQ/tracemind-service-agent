@@ -1,5 +1,31 @@
 # 知迹服务助手 · TraceMind Service Agent
 
+**2026-11-15当前数据效果评估完成**。图谱受控专项减少3次Embedding及3次预算耗尽，Chat输入Token约增加105%，接口中位延迟约增加7.1%；整体人工正确率增益待配对证据。报告与可复现依据见[70效果评估](docs/70-KG06效果评估与演进结论.md)。
+
+**2026-11-15 KG-05正常问答工程闭环完成**。知识库可选择图谱增强检索，支持完整路径与引用、条件保留、预算及失败回退。501项Python、46项前端及构建通过，真实服务同预算比较每模式3次，人工质量增益待评价。见[68实施及验收](docs/68-KG05图谱增强问答实施及验收.md)。
+
+**2026-11-15 KG-04基础关系查询**已实现同型号/手册版本的限定两跳查询和原文查看API，保留关系方向、条件、极性及来源，并提供截断和未解决冲突标记。接口、范围和容量测量见[67实施及验收](docs/67-KG04基础关系查询实施及验收.md)。
+
+**2026-11-15 KG-03后端工程与隔离联调完成**。新增MySQL图谱快照、协议3异步构建、v3清单、质量报告及管理API，并接入版本检查、显式图谱审阅和发布回滚。真实Linux Worker完成官方样本9实体/9断言，匹配已有人工参考。接口、部署与验证见[66实施及验收](docs/66-KG03版本与管理闭环实施及验收.md)。
+
+**2026-11-15 知识图谱首批KG-01/KG-02当前范围阶段验收通过**。独立公开样本实体27/27、关系29/29正确，最终受控候选实体21/21、关系21/21符合人审参考及明确等价结论，指定条件/步骤案例完整、跨范围错误合并0。S03原3条越界推荐已按人审删除并落实来源约束。范围、显式配置和原失败记录见[65验收关闭](docs/65-KG语义抽取修复与集中复验.md#最终人工复核与关闭结论)。
+
+**2026-11-14 知识图谱首批工程交付**采用已确认的MySQL，提供五类实体/七种关系schema、来源与字符跨度校验、候选抽取单元和离线入口。手册原件放入`data/knowledge-graph/manuals`。独立真实服务上的合成手册完成6实体/8关系结构与来源核验，重复运行模型请求0。见[58实施与使用](docs/58-KG01与KG02语料Schema及抽取溯源实施.md)。
+
+**2026-11-14 R5已按冻结门槛完成当前Redis范围的阶段验收。** 最终开发集来源命中23/23，修复后16题同题回归来源命中11/12，H11保留失败。人工正确且条件完整11/12、39/39事实断言受引用支持，未知/澄清及权限版本检查通过。375项Python/42项前端测试通过。见[56最终复验](docs/56-R5真实资料评估启动与方案.md#r5最终工程复验与人工审阅2026-11-14)。
+
+**2026-11-13 R4版本与历史兼容阶段验收完成。** manifest/检查/审阅/发布哈希绑定、0015增量迁移、历史兼容快照与异步清理已交付；真实MySQL发布竞争、双query进程与持久checkpoint恢复、受限SQL角色及Linux清理通过。Python353通过/3项既有失败，R4补查修复了过期清理提交和快照缺失哈希的校验，前端42通过。模型为明确合成替身，生产切流/TLS仍后置。见[55验收与边界](docs/55-R4版本与历史兼容实施及验收.md)。
+
+**2026-11-13 R3工程实施与阶段验收完成。** v2预览/构建/检查、0013/0014增量迁移、独立HTTP/投递/Worker及前端刷新恢复已交付。真实MySQL/Redis/Milvus/Linux Worker停写切换演练、撤权清理、进程恢复、角色指标/健康和OTLP父子链路通过；Python335通过、3项既有失败，前端42通过。角色镜像重建、生产Caddy/TLS和正式流量切换按用户要求后置，模型使用明确合成服务。见[54最终记录](docs/54-R3异步流水线实施计划与记录.md#r3补验收完成2026-11-13)。下方R0–R2记录按对应时点理解。
+
+**2026-11-13 R2后端职责与事务拆分及阶段验收完成：**见[53实施与验收](docs/53-R2后端职责与事务拆分实施与验收.md)。查询/入库、任务提交/投递/执行已拆分，RagRuntime保留兼容；独立MySQL库复现并修复版本构建自锁，构建到发布串行流程通过。全量Python 294通过、3项既有失败；OpenAPI/SQL保持，wheel角色导入与生命周期通过。R2-08真实MySQL首次并发构建、并发确认、撤权/退出/轮换及应用关闭后SQL核对通过；修复撤权后答复仍持久化的遗漏。容器和生产验收后置。
+
+**2026-11-13 R1前后端分离已交付：**见[52实施与验收](docs/52-R1前后端分离实施与验收.md)。Web独立构建/运行，API默认不再托管页面，统一客户端与契约校验、两套产物及回退方法就绪；浏览器登录、上传预览、问答引用、SSE观察/重试和退出通过。38项前端测试通过；完整Python unit范围282通过、3项既有失败，新契约检查随后定向通过。模型/向量为显式替身，Docker/TLS及真实依赖部署未验收。
+
+**R0基线及重构设计**见[51基线与契约](docs/51-R0基线与契约交付记录.md)、[49架构设计](docs/49-RAG重构架构设计.md)和[50迁移清单](docs/50-RAG重构迁移与验收清单.md)。R4结果见55，R5验收见56，设备手册知识图谱设计见57，KG-01/KG-02当前范围验收见65，KG-03后端及管理契约交付见66。接手入口为[SESSION_HANDOFF](docs/SESSION_HANDOFF.md)。
+
+**2026-11-03 入库入口已统一：**新资料只经知识库原件上传、预览和后台构建/版本发布。个人同步上传、异步上传及任务重试返回410；已有个人资料和会话保留读取、删除。服务助手发起时必须选择有权访问的知识库，运行固定索引，建单确认复核成员与引用。详见[44实施与验证](docs/44-统一知识库入库实施与验证.md)。下方批次记录和旧个人入库命令按历史记录理解。
+
 **2026-11-03第四批核心交付：**账号会话/撤销、权限发布审计、HTTPS部署包、SQL备份/隔离恢复与向量重建命令、告警/只读容量探针。主库0012，40项定向测试、4项探针测试、29项既有前端状态测试通过；真实MySQL账号联调与30表恢复通过。用户另有云服务器，明确部署后置；镜像/TLS/通知/真实向量重建与业务试运行仍待执行，不能称生产验收完成。见[41运行与交付](docs/41-第四批部署与运行保障.md)、42恢复、43部署。以下阶段状态保留为历史。
 
 **2026-11-03第三批首版已交付：**独立版本索引、切分预览确认、检索检查/人工审阅后发布与回退、持久会话版本绑定、用户反馈/回归题、人工结论审核原件。主库0011，32项定向测试与真实Linux Worker/模型小闭环通过。前端新增“版本与质量”，已构建，尚未逐项浏览器验收。见[40运行与边界](docs/40-第三批知识版本与质量闭环.md)。生产认证、备份恢复与业务质量验收留待第四批。以下早期状态作为历史保留。
@@ -62,7 +88,7 @@ C4生成答案逐断言语义审阅仍未完整结项，缺失指标保持null�
 | Python / 依赖 | Python >=3.11、uv 与锁文件 |
 | 工作流 | LangGraph、LangChain，沿用 retrieval_graph 包 |
 | HTTP | FastAPI、Uvicorn、httpx |
-| 工作台 | Vue 3 + TypeScript + Vite，构建资源包内同源提供；普通运行不需要Node |
+| 工作台 | Vue 3 + TypeScript + Vite，独立dist与Node Web服务；通过同源代理访问API |
 | 后台导入 | Celery 5.6.3 + 现有Redis，MySQL任务状态与短期文件暂存，Linux Worker |
 | 可选基础扩展 | redis-py 8.1.0 Lua入口限流；MCP Python SDK 1.30.0 Streamable HTTP只读原文服务 |
 | 元数据 | MySQL 8.0、SQLAlchemy async、asyncmy、Alembic |
@@ -101,14 +127,21 @@ uv run --locked python -m retrieval_graph.bootstrap
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_demo.ps1
 ```
 
-脚本先检查端口、必需配置和MySQL/checkpoint/Milvus，不调用模型、不覆盖.env、不自动建表；失败只报告字段名/安全错误码。可用 `-Port 8001` 更换端口、`-CheckOnly` 只检查；新环境可显式 `-Bootstrap` 迁移后启动。打开 [知识工作台](http://127.0.0.1:8000/)，使用本地 DEV_AUTH_TOKENS 中的令牌连接；[API文档](http://127.0.0.1:8000/docs)仍可使用。Ctrl+C停止本次前台服务，不终止其他已有进程。Linux可从项目目录使用 `uv run --locked uvicorn retrieval_graph.api.app:app --host 127.0.0.1 --port 8000 --workers 1`。
+脚本先检查端口、必需配置和MySQL/checkpoint/Milvus，不调用模型、不覆盖.env、不自动建表；失败只报告字段名/安全错误码。可用 `-Port 8001` 更换端口、`-CheckOnly` 只检查；新环境可显式 `-Bootstrap` 迁移后启动。另一个终端执行 `npm --prefix frontend ci`、`npm --prefix frontend run dev`，打开 [知识工作台](http://127.0.0.1:5173/)，使用配置的正式账号或开发令牌连接；[API文档](http://127.0.0.1:8000/docs)仍可使用。Ctrl+C停止本次前台服务，不终止其他已有进程。Linux可从项目目录使用 `uv run --locked uvicorn retrieval_graph.api.app:app --host 127.0.0.1 --port 8000 --workers 1`。
+
+独立产物运行使用 `npm --prefix frontend run build` 后 `npm --prefix frontend run serve`；配置与部署见[前端说明](frontend/README.md)。
 
 ## API
 
 | 方法与路径 | 作用 |
 |---|---|
 | GET /health | 数据库/迁移可用性及 Milvus 版本探测，不调用收费模型 |
-| POST /api/documents | multipart 文件导入；新建 201，已 ready 的重复文件 200 |
+| POST /api/documents | 已停用，410 KNOWLEDGE_BASE_REQUIRED |
+| POST /api/document-jobs | 个人异步上传已停用，410 |
+| POST /api/document-jobs/{id}/retry | 个人任务重试已停用，410 |
+| POST /api/knowledge-bases/{kb}/sources | 知识库原件上传；可成对填写 knowledge_model / knowledge_version；上传不调用Embedding |
+| POST /api/knowledge-bases/{kb}/sources/{source}/preview | 原件预览 |
+| POST /api/knowledge-bases/{kb}/sources/{source}/build | 确认预览后提交后台构建；已有版本时从版本界面构建发布 |
 | GET /api/documents | 当前用户文档和状态 |
 | DELETE /api/documents/{id} | 删除立即不可见，失败可重试 |
 | POST /api/chat | message、thread_id?、三种 retrieval_mode；可选 Idempotency-Key 请求头 |
@@ -147,13 +180,13 @@ uv run --locked python -m scripts.verify_release
 uv run --locked python -m retrieval_graph.diagnostics --milvus-smoke
 ```
 
-完整真实 API 验收使用真实 MySQL/Milvus/两家模型及临时合成用户，会产生少量模型调用，结束后清理本次数据：
+**历史个人入库验收脚本（本次收口后不再适用，勿直接执行）：**原完整真实 API 验收使用真实 MySQL/Milvus/两家模型及临时合成用户，会产生少量模型调用，结束后清理本次数据：
 
 ```powershell
 uv run --locked python scripts/live_batch_a.py
 ```
 
-C5整体验收复用C1/C2和C3流程，在独立进程中验证重启、中断恢复、记忆撤回、隔离与上下文预算；仅在显式选择时调用真实模型：
+**历史个人入库验收脚本（需先适配知识库入口）：**C5整体验收复用C1/C2和C3流程，在独立进程中验证重启、中断恢复、记忆撤回、隔离与上下文预算；仅在显式选择时调用真实模型：
 
 ```powershell
 uv run --locked python -m scripts.live_batch_c --live
@@ -167,4 +200,4 @@ uv run --locked python -m scripts.live_batch_c --live
 
 正式分发名 tracemind-rag；工作目录仍为 retrieval-agent-template。Python 导入名 retrieval_graph、图入口 ID indexer / retrieval_graph 及原模板命名空间别名保留。原 Elasticsearch/Pinecone/MongoDB 路径仍兼容，不作为本项目 API 的默认存储。
 
-直接调用原图入口不会自动获得 HTTP 开发认证，不应将它当作已认证业务 API。当前目录无 Git 元数据，未创建提交；收到的源码快照哈希见 BASELINE。
+直接调用原图入口不会自动获得 HTTP 开发认证，不应将它当作已认证业务 API。当前已有 Git 仓库；本次统一入库改动位于 feat/unified-knowledge-ingestion 分支，未提交或推送。早期源码快照哈希见 BASELINE。

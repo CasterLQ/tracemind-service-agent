@@ -25,6 +25,11 @@ HEADERS = {
 
 def register_workbench(app: FastAPI) -> None:
     """Expose only known package resources; API authentication remains independent."""
+    if not files("retrieval_graph").joinpath("web", "workbench.html").is_file():
+        raise RuntimeError(
+            "LEGACY_WEB_ENABLED requires the frozen source-checkout web assets; "
+            "the backend wheel does not contain a frontend. Start the independent web service."
+        )
 
     def resource(name: str, media_type: str) -> Response:
         return Response(

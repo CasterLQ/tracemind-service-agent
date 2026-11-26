@@ -112,6 +112,13 @@ async def test_initial_migration_matches_models(tmp_path, monkeypatch):
                     "tm_accounts",
                     "tm_auth_sessions",
                     "tm_security_audit",
+                    "tm_processing_jobs",
+                    "tm_processing_artifacts",
+    "tm_graph_extraction_units",
+    "tm_graph_snapshots",
+    "tm_graph_entities",
+    "tm_graph_assertions",
+    "tm_graph_quality_reports",
                 }
                 assert (
                     compare_metadata(

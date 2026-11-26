@@ -3,17 +3,14 @@
 import asyncio
 from dataclasses import dataclass
 from time import monotonic, perf_counter
-from typing import TYPE_CHECKING
 
 from langchain_core.documents import Document
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from retrieval_graph.context.calls import action_deadline
+from retrieval_graph.contracts.search import ContextCompletion
 from retrieval_graph.errors import AppError
 from retrieval_graph.telemetry import event
-
-if TYPE_CHECKING:
-    from retrieval_graph.services import RagRuntime
 
 
 class Ranking(BaseModel):
@@ -34,7 +31,7 @@ class RerankResult:
 class ChatReranker:
     """Reuse the explicitly configured chat provider and context budget."""
 
-    def __init__(self, runtime: "RagRuntime") -> None:
+    def __init__(self, runtime: ContextCompletion) -> None:
         """Bind existing runtime dependencies."""
         self.runtime = runtime
 

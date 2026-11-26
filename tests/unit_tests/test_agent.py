@@ -63,6 +63,30 @@ async def test_read_chunk_tool_scoped_and_validates_arguments(runtime):
         assert raised.value.code == code
 
 
+async def test_answer_requests_body_steps_and_interface_action_separately(client, runtime, monkeypatch):
+    await runtime.ingest(
+        "alice", "thermal.txt",
+        b"04212: Cool down the MMU board and reset MMU. action: [ResetMMU]",
+    )
+    original = runtime.provider.complete
+    answer_prompts = []
+
+    async def complete(messages, **kwargs):
+        system = messages[0]["content"]
+        if "字段 answer" in system:
+            answer_prompts.append(system)
+        return await original(messages, **kwargs)
+
+    monkeypatch.setattr(runtime.provider, "complete", complete)
+    response = await client.post("/api/chat", json={"message": "04212处理动作是什么？"})
+    assert response.status_code == 200
+    assert response.json()["citations"]
+    system, = answer_prompts
+    assert "Cool down the MMU board and reset MMU" in system
+    assert "逐项写出正文支持的处理步骤" in system
+    assert "界面按钮" in system and "保留原文顺序和前置条件" in system
+
+
 @pytest.mark.parametrize(
     "scenario,expected",
     [

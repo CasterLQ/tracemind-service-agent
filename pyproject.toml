@@ -56,7 +56,8 @@ constraint-dependencies = ["mypy<2.0.0"]
 testpaths = ["tests"]
 
 [tool.setuptools]
-packages = ["langgraph.templates.retrieval_graph", "retrieval_graph", "retrieval_graph.providers", "retrieval_graph.storage", "retrieval_graph.ingestion", "retrieval_graph.schemas", "retrieval_graph.api", "retrieval_graph.context", "retrieval_graph.search", "retrieval_graph.tools", "retrieval_graph.support", "eval", "scripts"]
+include-package-data = false
+packages = ["langgraph.templates.retrieval_graph", "retrieval_graph", "retrieval_graph.providers", "retrieval_graph.storage", "retrieval_graph.ingestion", "retrieval_graph.schemas", "retrieval_graph.api", "retrieval_graph.context", "retrieval_graph.search", "retrieval_graph.tools", "retrieval_graph.support", "retrieval_graph.online", "retrieval_graph.offline", "retrieval_graph.apps", "retrieval_graph.contracts", "eval", "scripts"]
 [tool.setuptools.package-dir]
 "langgraph.templates.retrieval_graph" = "src/retrieval_graph"
 "retrieval_graph" = "src/retrieval_graph"
@@ -66,7 +67,6 @@ packages = ["langgraph.templates.retrieval_graph", "retrieval_graph", "retrieval
 
 [tool.setuptools.package-data]
 "*" = ["py.typed"]
-"retrieval_graph" = ["web/*.html", "web/*.js", "web/*.mjs", "web/*.css", "web/*.svg"]
 "eval" = ["dataset.jsonl", "agentic_cases.jsonl", "corpus_manifest.json", "gold_review_receipt.json", "GOLD_REVIEW.md", "corpus/*.md", "public_questions.json", "public_sources.json", "public_corpus/*.md", "public_corpus/REDIS_COPYING"]
 "scripts" = ["*.ps1"]
 

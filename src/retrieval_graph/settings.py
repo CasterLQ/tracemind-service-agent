@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     embedding_max_input_bytes: int = Field(default=0, ge=0)
     app_environment: Literal["development","production"] = "development"
     auth_mode: Literal["dev","session"] = "dev"
+    legacy_web_enabled: bool = False
+    legacy_sync_enabled: bool = False
     auth_session_hours: int = Field(default=12,ge=1,le=24)
     dev_auth_tokens: dict[str, str] = Field(default_factory=dict, repr=False)
     call_timeout_seconds: float = Field(default=30, gt=0, le=120)
@@ -93,6 +95,10 @@ class Settings(BaseSettings):
     mcp_max_response_bytes: int = Field(default=131072, ge=16384, le=1048576)
     turn_lease_seconds: float = Field(default=15, ge=0.1, le=120)
     async_ingest_enabled: bool = False
+    processing_submissions_enabled: bool = True
+    processing_lease_seconds: int = Field(default=900, ge=60, le=7200)
+    processing_artifact_max_bytes: int = Field(default=64 * 1024 * 1024, ge=1024)
+    processing_queue: str = Field(default="tracemind_processing_v2", pattern=r"^tracemind_[a-zA-Z0-9_]{1,70}$")
     metrics_enabled: bool = False
     metrics_redis_prefix: str = Field(default="tracemind:metrics:v1:", pattern=r"^tracemind:[a-zA-Z0-9:_-]{1,80}:$")
     ingest_queue: str = Field(default="tracemind_ingest_v1", pattern=r"^tracemind_[a-zA-Z0-9_]{1,70}$")
@@ -162,6 +168,8 @@ class Settings(BaseSettings):
             raise ValueError("REDIS_URL must use redis:// or rediss://")
         if self.app_environment == "production" and (self.auth_mode != "session" or self.dev_auth_tokens or not self.rate_limit_enabled):
             raise ValueError("Production requires session auth, empty DEV_AUTH_TOKENS and Redis rate limiting")
+        if self.app_environment == "production" and self.legacy_sync_enabled:
+            raise ValueError("Production requires v2 asynchronous processing interfaces")
         if set(self.dev_auth_tokens).intersection(self.mcp_auth_tokens):
             raise ValueError("MCP and API tokens must be provisioned separately")
         if self.mcp_read_enabled and not self.mcp_auth_tokens:

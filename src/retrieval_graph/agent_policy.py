@@ -4,6 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+MAX_QUOTE_LENGTH = 512
+MAX_EVIDENCE_REFS = 5
+
 
 class StrictModel(BaseModel):
     """Reject unknown properties and coercion in model decisions."""
@@ -16,7 +19,7 @@ class EvidenceRef(StrictModel):
 
     chunk_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     generation: str = Field(pattern=r"^[a-f0-9]{32}$")
-    quote: str = Field(min_length=1, max_length=512)
+    quote: str = Field(min_length=1, max_length=MAX_QUOTE_LENGTH)
 
 
 class Objective(StrictModel):
@@ -26,7 +29,7 @@ class Objective(StrictModel):
     question: str = Field(min_length=1, max_length=2000)
     depends_on: list[str] = Field(default_factory=list, max_length=2)
     status: Literal["pending", "ready", "satisfied", "blocked"] = "pending"
-    evidence_refs: list[EvidenceRef] = Field(default_factory=list, max_length=5)
+    evidence_refs: list[EvidenceRef] = Field(default_factory=list, max_length=MAX_EVIDENCE_REFS)
     missing_items: list[str] = Field(default_factory=list, max_length=5)
 
     @field_validator("question")
@@ -56,7 +59,7 @@ class EvidenceAssessment(StrictModel):
 
     objective_id: str = Field(max_length=16)
     satisfied: bool
-    evidence_refs: list[EvidenceRef] = Field(default_factory=list, max_length=5)
+    evidence_refs: list[EvidenceRef] = Field(default_factory=list, max_length=MAX_EVIDENCE_REFS)
     missing_items: list[str] = Field(default_factory=list, max_length=5)
     next_action: NextAction | None = None
     clarification: str | None = Field(default=None, min_length=1, max_length=300)

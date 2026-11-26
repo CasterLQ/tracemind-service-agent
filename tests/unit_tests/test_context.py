@@ -36,6 +36,46 @@ def test_context_rejects_required_content_instead_of_truncating():
     assert raised.value.code == "CONTEXT_LIMIT"
 
 
+@pytest.mark.parametrize("stage", ["verify", "adaptive_verify", "answer"])
+def test_context_budget_preserves_distinct_requested_codes(stage):
+    from retrieval_graph.context.builder import ContextBuilder, estimate
+
+    docs = [
+        Document(
+            page_content=title + ". " + "Relevant manual text. " * 26,
+            metadata={"chunk_id": chunk_id, "generation": "g"},
+        )
+        for chunk_id, title in [
+            ("first", "04108 filament loading"),
+            ("duplicate", "04108 more details; 042110 is a separate code"),
+            ("second", "04211 selector temperature warning"),
+        ]
+    ]
+    result = ContextBuilder(2100, 300).build(
+        stage=stage, system="Evidence", question="04108和04211的处理方式是什么？",
+        documents=docs,
+    )
+    assert result.included_chunk_ids == ["first", "second"]
+    assert result.report["dropped_documents"] == 1
+    assert estimate(result.messages) + 300 <= 2100
+
+
+def test_context_keeps_authoritative_source_version_and_filename():
+    from retrieval_graph.context.builder import ContextBuilder
+
+    doc = Document(page_content="repl-diskless-sync yes", metadata={
+        "chunk_id": "a" * 32, "generation": "b" * 32,
+        "filename": "redis-7.2.7-redis-conf.txt", "knowledge_model": "redis",
+        "knowledge_version": "7.2.7", "private_transport_token": "synthetic-hidden",
+    })
+    result = ContextBuilder(4096, 512).build(stage="answer", system="fixture", question="version?", documents=[doc])
+    evidence = json.loads(result.messages[0]["content"].split("证据：", 1)[1])[0]
+    assert evidence["filename"] == "redis-7.2.7-redis-conf.txt"
+    assert evidence["knowledge_model"] == "redis"
+    assert evidence["knowledge_version"] == "7.2.7"
+    assert "private_transport_token" not in evidence
+
+
 def test_history_summary_is_versioned_projection():
     from retrieval_graph.context.builder import ContextBuilder, estimate
 
@@ -70,6 +110,7 @@ async def test_runtime_context_limit_prevents_external_chat(runtime):
 
 @pytest.mark.anyio
 async def test_stage_usage_trace_excludes_prompt_text(runtime, caplog):
+    caplog.set_level("INFO", logger="tracemind")
     await runtime.complete(
         stage="rewrite", system="改写", question="private-prompt-unique"
     )

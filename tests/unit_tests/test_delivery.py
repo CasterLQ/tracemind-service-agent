@@ -102,7 +102,10 @@ def test_offline_ci_audit_rejects_scheduled_or_secret_backed_jobs(tmp_path, muta
     target = tmp_path / ".github/workflows"
     target.mkdir(parents=True)
     for name in ("unit-tests.yml", "integration-tests.yml"):
-        shutil.copyfile(Path(".github/workflows") / name, target / name)
+        source = Path(".github/workflows") / name
+        if not source.is_file():
+            source = Path(".github/workflow-templates") / name
+        shutil.copyfile(source, target / name)
     path = target / "unit-tests.yml"
     text = path.read_text(encoding="utf-8-sig")
     if mutation == "schedule":

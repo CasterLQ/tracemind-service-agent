@@ -1,13 +1,40 @@
 """Build bounded chat messages without changing retained conversation records."""
 
 import json
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Any
 
 from langchain_core.documents import Document
 
 from retrieval_graph.errors import AppError
+from retrieval_graph.context.graph import path_fault_codes, path_has_sources, project_path, ranked_paths
+
+IDENTIFIER = re.compile(r"[a-z0-9_]+(?:[.-][a-z0-9_]+)*", re.ASCII)
+
+
+def _identifiers(question: str) -> set[str]:
+    return {
+        token for token in IDENTIFIER.findall(question.lower())
+        if len(token) >= 3 and any(char.isdigit() for char in token)
+    }
+
+
+def _matching_documents(
+    identifiers: set[str], documents: list[dict[str, str]]
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Select the highest-ranked exact match for each requested identifier."""
+    uncovered = identifiers.copy()
+    priority, rest = [], []
+    for doc in documents:
+        matches = uncovered.intersection(IDENTIFIER.findall(doc["text"].lower()))
+        if matches:
+            priority.append(doc)
+            uncovered.difference_update(matches)
+        else:
+            rest.append(doc)
+    return priority, rest
 
 
 def encode(value: Any) -> str:
@@ -27,6 +54,7 @@ class BuiltContext:
     messages: list[dict[str, str]]
     report: dict[str, Any]
     included_chunk_ids: list[str]
+    included_graph_paths: list[dict[str, Any]] = field(default_factory=list)
 
 
 class ContextBuilder:
@@ -50,6 +78,8 @@ class ContextBuilder:
     ) -> BuiltContext:
         """Produce a fresh projection; evidence and history remain untrusted data."""
         selected: list[dict[str, str]] = []
+        generations = {}
+        graph_paths = []
         data: dict[str, Any] = {
             "question": question,
             **(extra or {}),
@@ -75,15 +105,69 @@ class ContextBuilder:
             )
         for doc in documents or []:
             item = {"chunk_id": str(doc.metadata["chunk_id"]), "text": doc.page_content}
+            for name in ("filename", "knowledge_model", "knowledge_version"):
+                if doc.metadata.get(name) is not None:
+                    item[name] = str(doc.metadata[name])
             if stage == "adaptive_verify":
                 item["generation"] = str(doc.metadata["generation"])
-            if any(d["chunk_id"] == item["chunk_id"] for d in selected):
+            if item["chunk_id"] in generations:
                 continue
             selected.append(item)
-            if not fits():
-                selected.pop()
-        for tool in tool_results or []:
-            data["tool_results"].append(tool)
+            generations[item["chunk_id"]] = doc.metadata.get("generation")
+        tools = tool_results or []
+        identifiers = _identifiers(question) if stage in {"verify", "adaptive_verify", "answer"} else set()
+        paths = ranked_paths(tools, identifiers)
+        graph_tool: dict[str, Any] = {"graph_paths": []}
+        candidates = selected
+        if paths or not fits():
+            preferred, rest = _matching_documents(identifiers, candidates) if paths or len(identifiers) >= 2 else ([], candidates)
+            selected = []
+            if paths:
+                by_id = {item["chunk_id"]: item for item in candidates}
+                protected = [item["chunk_id"] for item in preferred or candidates[:1]]
+                covered: set[str] = set()
+                data["tool_results"] = [graph_tool]
+                # Cover each explicitly requested fault before adding optional documents.
+                for path in paths:
+                    matches = path_fault_codes(path) & identifiers
+                    if graph_paths and not matches - covered:
+                        continue
+                    if not path_has_sources(path, generations):
+                        continue
+                    required = list(dict.fromkeys([*protected, *path["chunk_ids"]]))
+                    previous = selected
+                    selected = [by_id[cid] for cid in required]
+                    graph_tool["graph_paths"].append(project_path(path))
+                    if fits():
+                        graph_paths.append(path)
+                        protected = required
+                        covered.update(matches)
+                    else:
+                        selected = previous
+                        graph_tool["graph_paths"].pop()
+                if not graph_paths:
+                    data["tool_results"] = []
+                    if len(identifiers) < 2:
+                        preferred, rest = [], candidates
+            for item in preferred + rest:
+                if item in selected:
+                    continue
+                selected.append(item)
+                if not fits():
+                    selected.pop()
+        selected_generations = {doc["chunk_id"]: generations[doc["chunk_id"]] for doc in selected}
+        if graph_paths:
+            for path in paths:
+                if path in graph_paths or not path_has_sources(path, selected_generations):
+                    continue
+                graph_tool["graph_paths"].append(project_path(path))
+                if fits():
+                    graph_paths.append(path)
+                else:
+                    graph_tool["graph_paths"].pop()
+        for tool in tools:
+            projected = {key: value for key, value in tool.items() if key != "graph_paths"}
+            data["tool_results"].append(projected)
             if not fits():
                 data["tool_results"].pop()
         for memory in memories or []:
@@ -139,4 +223,6 @@ class ContextBuilder:
             "dropped_memories": len(memories or []) - len(data["memories"]),
             "memory_units": len(encode(data["memories"]).encode("utf-8")),
         }
-        return BuiltContext(result, report, [d["chunk_id"] for d in selected])
+        if paths:
+            report.update(graph_paths_requested=len(paths), graph_paths_included=len(graph_paths))
+        return BuiltContext(result, report, [d["chunk_id"] for d in selected], graph_paths)

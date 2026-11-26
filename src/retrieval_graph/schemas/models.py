@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from retrieval_graph.knowledge_scope import KnowledgeScope
+from retrieval_graph.search.models import SearchMode
 
 
 class ChatRequest(BaseModel):
@@ -13,7 +14,7 @@ class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     message: str = Field(min_length=1, max_length=8000)
     thread_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
-    retrieval_mode: Literal["dense", "hybrid", "hybrid_rerank"] = "dense"
+    retrieval_mode: SearchMode = "dense"
     memory_enabled: bool | None = None
     knowledge_model: str | None = None
     knowledge_version: str | None = None

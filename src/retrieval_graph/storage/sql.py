@@ -1,6 +1,5 @@
 """Transactional metadata repository with fenced ingestion/deletion leases."""
 
-import asyncio
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Any, AsyncIterator, cast
@@ -9,7 +8,7 @@ from uuid import uuid4
 from langchain_core.documents import Document
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.engine import CursorResult
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from retrieval_graph.errors import AppError
@@ -17,6 +16,7 @@ from retrieval_graph.knowledge_identity import knowledge_owner
 from retrieval_graph.knowledge_scope import scope_conditions
 from retrieval_graph.settings import Settings
 from retrieval_graph.storage.accounts import AccountRow
+from retrieval_graph.storage.graph_models import GraphExtractionRow  # noqa: F401 - register graph candidate table
 from retrieval_graph.storage.handoffs import HandoffRow
 from retrieval_graph.storage.knowledge import LibraryRow, MemberRow, SourceRow
 from retrieval_graph.storage.models import (
@@ -31,6 +31,8 @@ from retrieval_graph.storage.models import (
     TurnRow,
     utcnow,
 )
+from retrieval_graph.storage.processing_models import ArtifactRow, ProcessingJobRow  # noqa: F401 - register shared ORM tables
+from retrieval_graph.storage.uow import UnitOfWork
 from retrieval_graph.storage.versions import VersionRow
 
 
@@ -68,29 +70,32 @@ class MetadataStore:
             }
         self.engine = create_async_engine(dsn, **options)
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
+        self.transactions = UnitOfWork(self.sessions)
 
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
         """Bound every transaction and map dependency failures to safe errors."""
-        try:
-            async with asyncio.timeout(self.settings.call_timeout_seconds):
-                async with self.sessions() as session, session.begin():
-                    from retrieval_graph.auth_service import require_active
+        async with self.uow() as session:
+            yield session
 
-                    await require_active(session)
-                    yield session
-        except IntegrityError:
-            raise
-        except (SQLAlchemyError, TimeoutError):
-            raise AppError(
-                "STORAGE_UNAVAILABLE", "元数据存储不可用或操作超时。"
-            ) from None
+    @asynccontextmanager
+    async def uow(self) -> AsyncIterator[AsyncSession]:
+        """Share a task-local transaction and preserve account/session revocation."""
+        from retrieval_graph.auth_service import require_active
+
+        async with self.transactions.open(
+            require_active, timeout=self.settings.call_timeout_seconds
+        ) as session:
+            yield session
 
     async def health(self) -> None:
         """Probe connectivity and migration availability without writing."""
         async with self.session() as session:
             await session.execute(text("SELECT 1"))
             await session.execute(select(DocumentRow.document_id).limit(1))
+            await session.execute(select(DocumentRow.vector_target).limit(1))
+            await session.execute(select(LibraryRow.legacy_manifest).limit(1))
+            await session.execute(select(VersionRow.manifest_hash).limit(1))
             await session.execute(select(TurnRow.turn_id).limit(1))
             await session.execute(select(TurnRow.execution_policy).limit(1))
             await session.execute(select(TurnEventRow.turn_id).limit(1))
@@ -110,12 +115,15 @@ class MetadataStore:
             await session.execute(select(ConversationRow.index_namespace).limit(1))
 
     async def claim(
-        self, user: str, sha: str, filename: str, kind: str, *, job: tuple[str, str] | None = None, knowledge_model: str | None = None, knowledge_version: str | None = None
+        self, user: str, sha: str, filename: str, kind: str, *, job: tuple[str, str] | None = None, knowledge_model: str | None = None, knowledge_version: str | None = None, lease_deadline=None, processing_lease=None
     ) -> tuple[DocumentRow, bool]:
         """Claim one generation; reject concurrent live imports/deletions."""
         for attempt in range(2):
             try:
                 async with self.session() as session:
+                    from retrieval_graph.storage.manifests import protect_namespace
+
+                    await protect_namespace(session, user, processing_lease=processing_lease, metadata=self)
                     row = await session.scalar(
                         select(DocumentRow)
                         .where(
@@ -125,6 +133,8 @@ class MetadataStore:
                         .with_for_update()
                     )
                     now = utcnow()
+                    if lease_deadline is not None and lease_deadline <= now:
+                        raise AppError("JOB_FENCED", "上游处理任务执行权已失效。", 409)
                     task = None
                     if job is not None:
                         task = await session.scalar(select(IngestJobRow).where(IngestJobRow.job_id == job[0], IngestJobRow.user_id == user).with_for_update())
@@ -186,12 +196,16 @@ class MetadataStore:
                     row.filename, row.source_type = filename, kind
                     row.generation = token
                     row.embedding_version = self.settings.embedding_version
+                    from retrieval_graph.storage.manifests import active_config
+                    row.vector_target = active_config(self.settings)["vector_target"]
                     row.lease_token = token
                     row.lease_until = now + timedelta(
                         seconds=self.settings.request_timeout_seconds
                         + self.settings.call_timeout_seconds
                         + 5,
                     )
+                    if lease_deadline is not None:
+                        row.lease_until = min(row.lease_until, lease_deadline)
                     row.last_error = None
                     row.updated_at = now
                     if task is not None:
@@ -282,9 +296,12 @@ class MetadataStore:
             if cast(CursorResult[Any], result).rowcount != 1:
                 raise AppError("OPERATION_SUPERSEDED", "索引操作已失效。", 409)
 
-    async def finish(self, row: DocumentRow) -> None:
+    async def finish(self, row: DocumentRow, *, processing_lease=None) -> None:
         """Prevent concurrent deletion or takeover from becoming ready again."""
         async with self.session() as session:
+            from retrieval_graph.storage.manifests import protect_namespace
+
+            await protect_namespace(session, row.user_id, processing_lease=processing_lease, metadata=self)
             result = await session.execute(
                 update(DocumentRow)
                 .where(
@@ -327,6 +344,9 @@ class MetadataStore:
     async def begin_delete(self, user: str, document_id: str) -> DocumentRow:
         """Immediately hide the document; retain its exact generation for cleanup."""
         async with self.session() as session:
+            from retrieval_graph.storage.manifests import protect_namespace
+
+            await protect_namespace(session, user, deletion=True, document_id=document_id)
             row = await session.scalar(
                 select(DocumentRow)
                 .where(
@@ -363,6 +383,7 @@ class MetadataStore:
                     DocumentRow.user_id == row.user_id,
                     DocumentRow.status == "deleting",
                     DocumentRow.lease_token == row.lease_token,
+                    DocumentRow.lease_until > utcnow(),
                 )
                 .values(
                     status="deleted",
@@ -378,6 +399,53 @@ class MetadataStore:
                 delete(ChunkRow).where(ChunkRow.document_id == row.document_id)
             )
 
+    async def schedule_cleanup(self, user: str, document_id: str) -> dict[str, str]:
+        """Hide SQL first and use its tombstone as a durable cleanup outbox."""
+        async with self.uow():
+            row = await self.begin_delete(user, document_id)
+            if row.status != "deleted":
+                row.lease_until = utcnow()
+            return {"document_id": row.document_id, "status": row.status}
+
+    async def cleanup_candidates(self) -> list[str]:
+        """Read a bounded eligible page; duplicate broker hints remain harmless."""
+        async with self.uow() as session:
+            return list(await session.scalars(select(DocumentRow.document_id).where(DocumentRow.status == "deleting", DocumentRow.lease_until <= utcnow()).order_by(DocumentRow.updated_at).limit(25)))
+
+    async def cleanup_dispatched(self, document_id: str) -> None:
+        """Rotate published hints so unavailable work cannot starve the next page."""
+        async with self.uow() as session:
+            await session.execute(update(DocumentRow).where(DocumentRow.document_id == document_id, DocumentRow.status == "deleting", DocumentRow.lease_until <= utcnow()).values(updated_at=utcnow()))
+
+    async def claim_cleanup(self, document_id: str) -> DocumentRow | None:
+        """Grant one cleanup fence, after applying retained-version protection."""
+        from retrieval_graph.storage.manifests import protect_namespace
+
+        async with self.uow() as session:
+            owner = await session.scalar(select(DocumentRow.user_id).where(DocumentRow.document_id == document_id))
+            if owner is None:
+                return None
+            await protect_namespace(session, owner, deletion=True, document_id=document_id)
+            row = await session.scalar(select(DocumentRow).where(DocumentRow.document_id == document_id).with_for_update().execution_options(populate_existing=True))
+            if row.status != "deleting" or row.lease_until is None or row.lease_until > utcnow():
+                return None
+            from retrieval_graph.storage.manifests import active_config
+
+            target = row.vector_target
+            if target is None:
+                job = await session.scalar(select(IngestJobRow).where(IngestJobRow.document_id == document_id, IngestJobRow.user_id == row.user_id, IngestJobRow.status == "completed").limit(1))
+                target = job.ingest_profile.get("vector_target") if job and job.ingest_profile else None
+            if target is None or target != active_config(self.settings)["vector_target"]:
+                row.lease_token = uuid4().hex
+                row.lease_until = utcnow() + timedelta(seconds=30)
+                row.updated_at, row.last_error = utcnow(), "VERSION_CONFIGURATION_UNAVAILABLE"
+            else:
+                row.lease_token = uuid4().hex
+                row.lease_until = utcnow() + timedelta(seconds=self.settings.call_timeout_seconds + 5)
+                return row
+        # Commit the bounded backoff before reporting the unsupported target.
+        raise AppError("VERSION_CONFIGURATION_UNAVAILABLE", "清理Worker不支持原索引目标，保留删除待办。", 409)
+
     async def delete_failed(self, row: DocumentRow) -> None:
         """Permit explicit retry immediately after a failed vector cleanup."""
         async with self.session() as session:
@@ -388,7 +456,7 @@ class MetadataStore:
                     DocumentRow.status == "deleting",
                     DocumentRow.lease_token == row.lease_token,
                 )
-                .values(last_error="VECTOR_DELETE_FAILED", lease_until=utcnow())
+                .values(last_error="VECTOR_DELETE_FAILED", lease_until=utcnow(), updated_at=utcnow())
             )
 
     async def list_documents(self, user: str) -> list[dict[str, Any]]:
@@ -434,6 +502,8 @@ class MetadataStore:
         """Filter valid generations before vector candidate selection."""
         user = knowledge_owner(user)
         async with self.session() as session:
+            from retrieval_graph.storage.manifests import index_conditions
+            pinned = await index_conditions(session, user, self.settings)
             return list(
                 (
                     await session.scalars(
@@ -441,6 +511,7 @@ class MetadataStore:
                             DocumentRow.user_id == user,
                             DocumentRow.status == "ready",
                         *scope_conditions(DocumentRow),
+                        *pinned,
                             DocumentRow.embedding_version
                             == self.settings.embedding_version,
                         )
@@ -454,6 +525,8 @@ class MetadataStore:
         if not ids:
             return []
         async with self.session() as session:
+            from retrieval_graph.storage.manifests import index_conditions
+            pinned = await index_conditions(session, user, self.settings)
             rows = (
                 await session.scalars(
                     select(ChunkRow)
@@ -463,6 +536,7 @@ class MetadataStore:
                         DocumentRow.user_id == user,
                         DocumentRow.status == "ready",
                         *scope_conditions(DocumentRow),
+                        *pinned,
                         ChunkRow.generation == DocumentRow.generation,
                         DocumentRow.embedding_version
                         == self.settings.embedding_version,
@@ -500,6 +574,8 @@ class MetadataStore:
         docs: list[Document] = []
         size = 0
         async with self.session() as session:
+            from retrieval_graph.storage.manifests import index_conditions
+            pinned = await index_conditions(session, user, self.settings)
             query = (
                 select(ChunkRow)
                 .join(DocumentRow)
@@ -508,6 +584,7 @@ class MetadataStore:
                     DocumentRow.user_id == user,
                     DocumentRow.status == "ready",
                         *scope_conditions(DocumentRow),
+                        *pinned,
                     ChunkRow.generation == DocumentRow.generation,
                     DocumentRow.embedding_version == self.settings.embedding_version,
                 )

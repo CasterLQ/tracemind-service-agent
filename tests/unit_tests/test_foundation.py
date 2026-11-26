@@ -46,10 +46,8 @@ async def test_identity_and_interface_scoping_without_raw_user_keys(client, runt
         json={"message": "你好"},
         headers={"Authorization": "Bearer " + "b" * 32},
     )
-    await client.post(
-        "/api/documents",
-        files={"file": ("guide.md", b"Synthetic knowledge", "text/markdown")},
-    )
+    kb = (await client.post("/api/knowledge-bases", json={"name":"quota"})).json()["knowledge_base_id"]
+    await client.post(f"/api/knowledge-bases/{kb}/sources", files={"file": ("guide.md", b"Synthetic knowledge", "text/markdown")})
     keys = [call.args[2] for call in fake.eval.await_args_list]
     assert len(set(keys)) == 3 and all(
         "alice" not in k and "bob" not in k for k in keys
@@ -75,9 +73,8 @@ async def test_redis_failure_blocks_paid_entry_but_not_read_and_never_exposes_se
     client, runtime
 ):
     quota(runtime, error=RuntimeError("redis://secret-password@private"))
-    reply = await client.post(
-        "/api/documents", files={"file": ("x.md", b"hello", "text/markdown")}
-    )
+    kb = (await client.post("/api/knowledge-bases", json={"name":"quota"})).json()["knowledge_base_id"]
+    reply = await client.post(f"/api/knowledge-bases/{kb}/sources", files={"file": ("x.md", b"hello", "text/markdown")})
     assert reply.status_code == 503 and "secret-password" not in reply.text
     assert reply.json()["error"]["code"] == "RATE_LIMIT_UNAVAILABLE"
     assert (await client.get("/api/documents")).status_code == 200
@@ -165,10 +162,7 @@ async def test_mcp_configuration_refuses_unapproved_plaintext_or_embedded_creden
 
 
 async def seed(client, runtime):
-    await client.post(
-        "/api/documents",
-        files={"file": ("guide.md", b"Synthetic retention 30 days.", "text/markdown")},
-    )
+    await runtime.ingest("alice", "guide.md", b"Synthetic retention 30 days.")
     from retrieval_graph.storage.models import ChunkRow
 
     async with runtime.metadata.session() as session:
@@ -212,10 +206,7 @@ async def test_deleted_reimported_sources_do_not_revive_from_mcp(
             "alice", block.chunk_id
         )
     assert exc.value.code == "TOOL_NOT_FOUND"
-    await client.post(
-        "/api/documents",
-        files={"file": ("guide.md", b"Synthetic retention 30 days.", "text/markdown")},
-    )
+    await runtime.ingest("alice", "guide.md", b"Synthetic retention 30 days.")
     with pytest.raises(AppError) as exc:
         await MCPReader(runtime.settings, runtime.metadata).read_chunk(
             "alice", block.chunk_id

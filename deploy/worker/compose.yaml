@@ -17,6 +17,12 @@ services:
     security_opt: [no-new-privileges:true]
     mem_limit: 1g
     cpus: 1
+    healthcheck:
+      test: [CMD, /app/.venv/bin/python, -m, retrieval_graph.processing_health, --role, worker]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
     logging:
       driver: json-file
       options: {max-size: "5m", max-file: "2"}

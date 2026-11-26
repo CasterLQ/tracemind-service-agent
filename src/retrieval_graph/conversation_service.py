@@ -6,12 +6,13 @@ from contextlib import suppress
 from dataclasses import dataclass
 from hashlib import sha256
 from time import monotonic
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 from langchain_core.messages import HumanMessage
 from langgraph.types import Overwrite
 from langsmith import tracing_context
 from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from retrieval_graph.context.calls import CallBudget, current_budget
 from retrieval_graph.errors import AppError
@@ -31,7 +32,7 @@ from retrieval_graph.storage.models import utcnow
 from retrieval_graph.telemetry import event
 
 if TYPE_CHECKING:
-    from retrieval_graph.services import RagRuntime
+    from retrieval_graph.online.query import QueryService
 
 
 @dataclass
@@ -48,9 +49,13 @@ class PreparedTurn:
 class ConversationService:
     """Execute one fenced turn per thread and replay only current results."""
 
-    def __init__(self, runtime: "RagRuntime") -> None:
+    def __init__(
+        self, runtime: "QueryService", *,
+        authorize_commit: Callable[[AsyncSession], Awaitable[None]] | None = None,
+    ) -> None:
         """Reuse shared SQL and checkpoint adapters."""
         self.runtime = runtime
+        self.authorize_commit = authorize_commit
 
     async def _heartbeat(self, claim: TurnClaim) -> None:
         while True:
@@ -226,6 +231,14 @@ class ConversationService:
                         )
                     ),
                 }
+                if body.retrieval_mode == "graph_hybrid":
+                    graph_context_paths = sum(report.get("graph_paths_included", 0) for report in budget.reports if report["stage"] == "answer")
+                    retrieval["graph_context_paths"] = graph_context_paths
+                    retrieval["graph_paths"] = result.get("graph_paths", [])
+                    retrieval["graph_runs"] = [{key: value for key, value in s["graph"].items() if key not in {"paths", "chunk_ids"}}
+                                               for s in result.get("search_report", []) if s.get("graph")]
+                    if any(report.get("graph_paths_requested", 0) > report.get("graph_paths_included", 0) for report in budget.reports if report["stage"] == "answer"):
+                        retrieval["fallback_reasons"] = list(dict.fromkeys([*retrieval["fallback_reasons"], "GRAPH_CONTEXT_LIMIT"]))
                 response = ChatResponse(
                     answer=str(result["messages"][-1].content),
                     citations=result.get("citations", []),
@@ -245,14 +258,22 @@ class ConversationService:
                     },
                 )
                 public = response.model_dump()
-                await r.conversations.complete_turn(
-                    claim,
-                    public,
-                    result.get("evidence_versions", []),
-                    memories=candidates,
-                    memory_source=source,
-                    memory_only=memory_only,
-                )
+                # Acquire application authorization before conversation/turn locks,
+                # and commit the answer under the same short SQL transaction.
+                async with r.metadata.uow() as session:
+                    if self.authorize_commit is not None:
+                        await self.authorize_commit(session)
+                    if body.retrieval_mode == "graph_hybrid":
+                        from retrieval_graph.search.graph_recall import GraphRecall, tool_paths
+                        await GraphRecall(r.metadata).revalidate(user, tool_paths(result.get("tool_results", [])))
+                    await r.conversations.complete_turn(
+                        claim,
+                        public,
+                        result.get("evidence_versions", []),
+                        memories=candidates,
+                        memory_source=source,
+                        memory_only=memory_only,
+                    )
                 response = ChatResponse.model_validate(public)
                 await r.progress.emit(claim, "terminal", {})
                 # Completed responses live in SQL; only unfinished turns need snapshots.
@@ -269,7 +290,7 @@ class ConversationService:
                     tokens_out=budget.tokens_out,
                     agent_steps=response.agent_steps,
                     reason=response.reason,
-                    retrieval=retrieval,
+                    retrieval={key: value for key, value in retrieval.items() if key != "graph_paths"},
                 )
                 return response
         except BaseException as exc:

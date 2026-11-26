@@ -1,6 +1,13 @@
 <script setup lang="ts">
 defineProps<{ name: string }>();
 const paths: Record<string, string> = {
+  headset: 'M4 14v-3a8 8 0 0 1 16 0v3M4 11H2v7h4v-7H4Zm16 0h2v7h-4v-7h2ZM20 18v2h-6',
+  ticket: 'M4 4h16v5a3 3 0 0 0 0 6v5H4v-5a3 3 0 0 0 0-6V4Zm9 3v2m0 2v2m0 2v2',
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8 1a4 4 0 0 1 0 8m5 9v-2a4 4 0 0 0-3-4',
+  user: 'M20 21v-2a7 7 0 0 0-14 0v2M13 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+  history: 'M3 11a9 9 0 1 1 2 7M3 4v7h7m2-4v6l4 2',
+  panel: 'M3 4h18v16H3V4Zm6 0v16m6-11-3 3 3 3',
+  logout: 'M9 3H3v18h6m6-14 5 5-5 5m-8-5h13',
   plus: 'M12 5v14M5 12h14', arrow: 'M5 12h14m-6-6 6 6-6 6',
   search: 'm16 16 5 5M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z',
   message: 'M4 4h16v12H9l-5 4V4Z', folder: 'M3 6h7l2 2h9v12H3V6Z',

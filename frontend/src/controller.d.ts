@@ -1,4 +1,4 @@
-declare module '*web/state.mjs' {
+declare module '*state/state.mjs' {
   export class Workbench {
     constructor(options?: { streaming?: boolean; fetchImpl?: typeof fetch; onChange?: (state: import('./types').WorkbenchState) => void; keyFactory?: () => string });
     state: import('./types').WorkbenchState;

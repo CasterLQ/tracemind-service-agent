@@ -6,7 +6,6 @@ from fastapi import Depends, FastAPI, Header
 
 from retrieval_graph.errors import AppError
 from retrieval_graph.observability import span
-from retrieval_graph.services import RagRuntime
 from retrieval_graph.support.graph import drive
 from retrieval_graph.support.schemas import ReplyRequest, RunRequest
 from retrieval_graph.support.service import SupportService
@@ -15,11 +14,11 @@ from retrieval_graph.support.service import SupportService
 def register_support(
     app: FastAPI,
     current_user: Callable[..., Any],
-    active_runtime: Callable[..., RagRuntime],
+    active_runtime: Callable[..., Any],
 ) -> None:
     """Share server-owned authentication without giving the model a write token."""
 
-    def service(active: RagRuntime = Depends(active_runtime)) -> SupportService:
+    def service(active: Any = Depends(active_runtime)) -> SupportService:
         if not active.settings.support_agent_enabled:
             raise AppError(
                 "SUPPORT_DISABLED", "服务助手未启用，请使用-EnableSupport启动。", 409
@@ -30,13 +29,13 @@ def register_support(
     async def start(
         body: RunRequest,
         user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
+        active: Any = Depends(active_runtime),
         store: SupportService = Depends(service),
         idempotency_key: str = Header(pattern=r"^[a-f0-9]{32}$"),
     ) -> dict[str, Any]:
         await active.rate_limiter.check(user, "chat")
         run, created = await store.start(
-            user, idempotency_key, body.message, body.asset_code
+            user, idempotency_key, body.message, body.asset_code, body.knowledge_base_id
         )
         return (
             await drive(active, user, run["run_id"])
@@ -49,7 +48,7 @@ def register_support(
         run_id: str,
         body: ReplyRequest,
         user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
+        active: Any = Depends(active_runtime),
         store: SupportService = Depends(service),
     ) -> dict[str, Any]:
         await active.rate_limiter.check(user, "chat")

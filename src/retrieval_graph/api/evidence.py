@@ -4,14 +4,13 @@ from typing import Any, Callable
 
 from fastapi import APIRouter, Depends, FastAPI, Response
 
-from retrieval_graph.services import RagRuntime
 from retrieval_graph.storage.evidence import EvidenceStore
 
 
 def register_evidence(
     app: FastAPI,
     current_user: Callable[..., Any],
-    active_runtime: Callable[..., RagRuntime],
+    active_runtime: Callable[..., Any],
 ) -> None:
     """Keep authentication and ownership consistent with existing conversation APIs."""
     router = APIRouter(prefix="/api/conversations/{thread_id}/turns/{turn_id}")
@@ -22,7 +21,7 @@ def register_evidence(
         turn_id: str,
         response: Response,
         user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
+        active: Any = Depends(active_runtime),
     ) -> dict[str, Any]:
         response.headers["Cache-Control"] = "no-store"
         return await EvidenceStore(active.metadata).detail(user, thread_id, turn_id)
@@ -34,7 +33,7 @@ def register_evidence(
         chunk_id: str,
         response: Response,
         user: str = Depends(current_user),
-        active: RagRuntime = Depends(active_runtime),
+        active: Any = Depends(active_runtime),
     ) -> dict[str, Any]:
         response.headers["Cache-Control"] = "no-store"
         return await EvidenceStore(active.metadata).citation(

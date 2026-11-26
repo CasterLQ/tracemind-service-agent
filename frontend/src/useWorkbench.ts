@@ -1,5 +1,5 @@
 import { markRaw, onBeforeUnmount, shallowRef } from 'vue';
-import { Workbench } from '../../src/retrieval_graph/web/state.mjs';
+import { Workbench } from './state/state.mjs';
 import type { WorkbenchState } from './types';
 
 const snapshot = (state: WorkbenchState): WorkbenchState => ({

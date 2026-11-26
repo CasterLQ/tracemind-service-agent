@@ -8,6 +8,7 @@ from fastapi import (
     APIRouter,
     Depends,
     FastAPI,
+    Form,
     Header,
     Query,
     Request,
@@ -34,7 +35,6 @@ from retrieval_graph.knowledge_service import (
     library_view,
 )
 from retrieval_graph.schemas.models import ChatRequest
-from retrieval_graph.services import RagRuntime
 from retrieval_graph.storage.accounts import AuditRow
 from retrieval_graph.storage.evidence import EvidenceStore
 from retrieval_graph.storage.models import TurnRow
@@ -50,11 +50,11 @@ from retrieval_graph.version_service import (
 )
 
 
-def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_runtime: Callable[..., RagRuntime]) -> None:
+def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_runtime: Callable[..., Any]) -> None:
     """Authorize every route using server identity and current library membership."""
     router = APIRouter(prefix="/api/knowledge-bases", tags=["知识库"])
 
-    async def service(response: Response, request: Request, user: str = Depends(current_user), runtime: RagRuntime = Depends(active_runtime)) -> AsyncIterator[KnowledgeService]:
+    async def service(response: Response, request: Request, user: str = Depends(current_user), runtime: Any = Depends(active_runtime)) -> AsyncIterator[KnowledgeService]:
         response.headers["Cache-Control"] = "no-store"
         svc = KnowledgeService(runtime)
         kb, thread = request.path_params.get("kb"), request.path_params.get("thread")
@@ -74,7 +74,7 @@ def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_ru
 
     @router.get("/{kb}")
     async def detail(kb: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
-        async with svc.metadata.session() as session:
+        async with svc.metadata.uow() as session:
             row, role = await svc.access(session, user, kb)
             return library_view(row, role)
 
@@ -100,12 +100,12 @@ def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_ru
         return {"sources": await svc.sources(user, kb), "async_ingest_enabled": svc.runtime.settings.async_ingest_enabled}
 
     @router.post("/{kb}/sources", status_code=201)
-    async def upload(kb: str, file: UploadFile, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
+    async def upload(kb: str, file: UploadFile, knowledge_model: str | None = Form(default=None), knowledge_version: str | None = Form(default=None), user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
         try:
             await svc.authorize(user, kb, "write")
             await svc.runtime.rate_limiter.check(user, "upload")
             data = await file.read(svc.runtime.settings.max_file_bytes + 1)
-            return await svc.upload(user, kb, file.filename or "", data)
+            return await svc.upload(user, kb, file.filename or "", data, knowledge_model, knowledge_version)
         finally:
             await file.close()
 
@@ -116,29 +116,33 @@ def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_ru
 
     @router.post("/{kb}/sources/{source}/preview")
     async def preview(kb: str, source: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
+        if not svc.runtime.settings.legacy_sync_enabled:
+            raise AppError("ASYNC_API_REQUIRED", "请升级客户端，使用v2预览任务接口。", 410)
         await svc.runtime.rate_limiter.check(user, "upload")
         return await svc.preview(user, kb, source)
 
     @router.post("/{kb}/sources/{source}/build", status_code=202)
     async def build(kb: str, source: str, body: BuildInput, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
+        if not svc.runtime.settings.legacy_sync_enabled:
+            raise AppError("ASYNC_API_REQUIRED", "请升级客户端，使用v2构建任务接口。", 410)
         await svc.runtime.rate_limiter.check(user, "upload")
         return await svc.build(user, kb, source, body.preview_hash)
 
     @router.post("/{kb}/jobs/{job}/retry", status_code=202)
     async def retry(kb: str, job: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
-        async with svc.metadata.session() as session:
+        if not svc.runtime.settings.legacy_sync_enabled:
+            raise AppError("ASYNC_API_REQUIRED", "请升级客户端，使用v2任务重试接口。", 410)
+        async with svc.metadata.uow() as session:
             await svc.access(session, user, kb, "write", lock=True)
             if await session.scalar(select(VersionRow.version_id).where(VersionRow.knowledge_base_id == kb).limit(1)):
                 raise AppError("VERSION_WORKFLOW_REQUIRED","请从版本界面重试构建。",409)
             return await svc.runtime.ingest_jobs.retry("kb:" + kb, job)
 
-    @router.delete("/{kb}/documents/{document}")
-    async def delete_index(kb: str, document: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, str]:
-        async with svc.metadata.session() as session:
-            await svc.access(session,user,kb,"write",lock=True)
-            if await session.scalar(select(VersionRow.version_id).where(VersionRow.knowledge_base_id == kb).limit(1)):
-                raise AppError("VERSION_RETAINED","版本保留期间不能删除原索引。",409)
-            return await svc.runtime.delete_document("kb:" + kb, document)
+    @router.delete("/{kb}/documents/{document}", responses={202:{"description":"Deletion hidden in SQL; durable cleanup pending"}})
+    async def delete_index(kb: str, document: str, response: Response, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, str]:
+        result = await svc.delete_index(user, kb, document)
+        response.status_code = 202 if result["status"] == "deleting" else 200
+        return result
 
     @router.delete("/{kb}/sources/{source}", status_code=204)
     async def delete_source(kb: str, source: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> None:
@@ -155,10 +159,12 @@ def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_ru
         key = idempotency_key or uuid4().hex
         original_thread = body.thread_id
         if original_thread is None:
-            async with svc.metadata.session() as session:
+            async with svc.metadata.uow() as session:
                 original_thread = await session.scalar(select(TurnRow.thread_id).where(TurnRow.user_id == session_owner(kb,user), TurnRow.request_key == key))
+        async def authorize_commit(session):
+            await svc.access(session, user, kb, lock=True)
         async with VersionService(svc).scope(user,kb,original_thread):
-            result = await ConversationService(svc.runtime).chat(session_owner(kb, user), body.model_copy(update={"memory_enabled": False}), key, request.state.trace_id)
+            result = await ConversationService(svc.runtime, authorize_commit=authorize_commit).chat(session_owner(kb, user), body.model_copy(update={"memory_enabled": False}), key, request.state.trace_id)
         # Revocation during generation must not deliver a new answer to the revoked user.
         await svc.authorize(user, kb)
         await svc.runtime.conversations.check_delivery(session_owner(kb, user), result.thread_id)
@@ -237,15 +243,21 @@ def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_ru
 
     @router.post("/{kb}/versions/{version}/preview")
     async def version_preview(kb: str, version: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
+        if not svc.runtime.settings.legacy_sync_enabled:
+            raise AppError("ASYNC_API_REQUIRED", "请升级客户端，使用v2预览任务接口。", 410)
         return await VersionService(svc).preview(user,kb,version)
 
     @router.post("/{kb}/versions/{version}/build")
     async def version_build(kb: str, version: str, body: BuildInput, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
+        if not svc.runtime.settings.legacy_sync_enabled:
+            raise AppError("ASYNC_API_REQUIRED", "请升级客户端，使用v2构建任务接口。", 410)
         await svc.runtime.rate_limiter.check(user,"upload")
         return await VersionService(svc).build(user,kb,version,body.preview_hash)
 
     @router.post("/{kb}/versions/{version}/check")
     async def version_check(kb: str, version: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
+        if not svc.runtime.settings.legacy_sync_enabled:
+            raise AppError("ASYNC_API_REQUIRED", "请升级客户端，使用v2检查任务接口。", 410)
         await svc.runtime.rate_limiter.check(user,"chat")
         return await VersionService(svc).check(user,kb,version)
 
@@ -275,9 +287,14 @@ def register_knowledge(app: FastAPI, current_user: Callable[..., Any], active_ru
 
     @router.get("/{kb}/audit")
     async def security_audit(kb: str, user: str = Depends(current_user), svc: KnowledgeService = Depends(service)) -> dict[str, Any]:
-        async with svc.metadata.session() as session:
+        async with svc.metadata.uow() as session:
             await svc.access(session,user,kb,"admin",lock=True)
             rows=(await session.scalars(select(AuditRow).where(AuditRow.resource_id == kb).order_by(AuditRow.created_at.desc()).limit(100))).all()
             return {"audit":[{"actor":r.actor_id,"action":r.action,"details":r.details,"created_at":r.created_at.isoformat()+"Z"} for r in rows]}
 
+    role = getattr(app.state, "role", "combined")
+    if role != "combined":
+        from retrieval_graph.api.routing import route_role
+
+        router.routes = [route for route in router.routes if any(route_role(method, route.path) == role for method in route.methods)]
     app.include_router(router)

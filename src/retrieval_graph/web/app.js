@@ -115,11 +115,11 @@ function renderDocuments(state) {
   });
   if (!rows.length) rows.push(el('div', 'side-empty', state.connected ? '知识库还是空的。\n上传PDF、Markdown或TXT开始。' : '连接后可上传和查看资料。'));
   $('document-list').replaceChildren(...rows);
-  $('upload-label').textContent = state.documentBusy ? '正在处理，请稍候…' : '选择资料上传';
+  $('upload-label').textContent = state.documentBusy ? '正在处理，请稍候…' : '前往知识库上传';
   $('knowledge-count').textContent = state.connected ? `${state.documents.filter(d => d.status === 'ready').length} 份资料已就绪` : '连接后查看知识库';
   $('upload').disabled = !state.connected || state.documentBusy || state.busy;
   $('welcome-upload').disabled = state.documentBusy || state.busy;
-  $('welcome-upload').replaceChildren(icon(state.connected ? 'upload' : 'link'), document.createTextNode(state.connected ? '上传第一份资料' : '连接知识空间'));
+  $('welcome-upload').replaceChildren(icon(state.connected ? 'upload' : 'link'), document.createTextNode(state.connected ? '前往知识库上传' : '连接知识空间'));
 }
 
 function renderMessages(state) {
@@ -257,8 +257,8 @@ $('new-thread').addEventListener('click', () => {
 $('confirm-cancel').addEventListener('click', () => { pendingConfirmation = null; $('confirm-dialog').close(); });
 $('confirm-dialog').addEventListener('cancel', () => { pendingConfirmation = null; });
 $('confirm-accept').addEventListener('click', () => { const pending = pendingConfirmation; pendingConfirmation = null; $('confirm-dialog').close(); if (pending?.state === board.state && board.state.connected) pending.action(); });
-for (const id of ['upload', 'welcome-upload']) $(id).addEventListener('click', () => { if (!board.state.connected) { connectDialog(); return; } sideTab('documents'); $('file-input').click(); });
-$('file-input').addEventListener('change', () => { const file = $('file-input').files[0]; $('file-input').value = ''; if (file) void board.upload(file); });
+for (const id of ['upload', 'welcome-upload']) $(id).addEventListener('click', () => { window.location.assign('/'); });
+
 $('refresh-documents').addEventListener('click', () => { void board.refreshDocuments(); });
 $('refresh-threads').addEventListener('click', () => { void board.refreshThreads(); });
 $('more-threads').addEventListener('click', () => { void board.refreshThreads(true); });

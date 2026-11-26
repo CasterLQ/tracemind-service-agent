@@ -179,6 +179,7 @@ class State(InputState):
     call_counts: dict[str, int] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
     search_report: list[dict[str, Any]] = field(default_factory=list)
+    graph_paths: list[dict[str, Any]] = field(default_factory=list)
     context_report: list[dict[str, Any]] = field(default_factory=list)
     evidence_versions: list[dict[str, str]] = field(default_factory=list)
     # Common examples include retrieved documents, extracted entities, API connections, etc.

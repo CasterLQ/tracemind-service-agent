@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Workbench } from '../../src/retrieval_graph/web/state.mjs';
+import { Workbench } from '../../frontend/src/state/state.mjs';
 
 const response = (value, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: new Headers(), json: async () => value });
 const gate = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };

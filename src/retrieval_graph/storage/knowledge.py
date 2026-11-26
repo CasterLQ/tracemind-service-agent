@@ -23,6 +23,7 @@ class LibraryRow(Base):
     """Own a stable storage namespace independent of individual members."""
 
     __tablename__ = "tm_knowledge_bases"
+    legacy_manifest: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     knowledge_base_id: Mapped[str] = mapped_column(String(32), primary_key=True)
     owner_id: Mapped[str] = mapped_column(String(128), index=True)
     name: Mapped[str] = mapped_column(String(120))

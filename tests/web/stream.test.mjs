@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Workbench } from '../../src/retrieval_graph/web/state.mjs';
-import { consumeEvents } from '../../src/retrieval_graph/web/stream.mjs';
+import { Workbench } from '../../frontend/src/state/state.mjs';
+import { consumeEvents } from '../../frontend/src/state/stream.mjs';
 
 const thread = 'a'.repeat(32), turn = 'b'.repeat(32), key = 'c'.repeat(32);
 const json = value => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
@@ -9,6 +9,12 @@ const event = (type, payload = {}, sequence = undefined) => ({ type, payload, ..
 const accepted = event('accepted', { thread_id: thread, turn_id: turn });
 const terminal = event('terminal', { status: 'completed', outcome: 'answered' }, 4);
 const complete = [accepted, event('planning', { stage: 'route', status: 'running' }, 2), event('evidence_checked', { status: 'sufficient', count: 1 }, 3), terminal];
+test('graph retrieval progress is accepted before the terminal event', async () => {
+  const seen = [];
+  await consumeEvents(stream([event('graph_retrieved', { status: 'used', count: 2 }, 1), terminal]), value => { seen.push(value); return value.type === 'terminal'; });
+  assert.equal(seen[0].type, 'graph_retrieved');
+  assert.equal(seen[0].payload.count, 2);
+});
 function stream(events) {
   const bytes = new TextEncoder().encode(': heartbeat\r\n\r\n' + events.map(e => `${e.sequence ? `id: ${e.sequence}\r\n` : ''}event: ${e.type}\r\ndata: ${JSON.stringify(e)}\r\n\r\n`).join(''));
   return new Response(new ReadableStream({ start(controller) {

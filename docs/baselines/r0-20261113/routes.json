@@ -1,0 +1,2646 @@
+[
+  {
+    "method": "GET",
+    "path": "/",
+    "target_owner": "web",
+    "endpoint": "retrieval_graph.api.workbench:register_workbench.<locals>.index",
+    "source_line": 36,
+    "in_openapi": false,
+    "declared_status": 200,
+    "schema_responses": [],
+    "security": [],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/legacy",
+    "target_owner": "web",
+    "endpoint": "retrieval_graph.api.workbench:register_workbench.<locals>.legacy",
+    "source_line": 40,
+    "in_openapi": false,
+    "declared_status": 200,
+    "schema_responses": [],
+    "security": [],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/assets/{asset}",
+    "target_owner": "web",
+    "endpoint": "retrieval_graph.api.workbench:register_workbench.<locals>.asset",
+    "source_line": 45,
+    "in_openapi": false,
+    "declared_status": 200,
+    "schema_responses": [],
+    "security": [],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/config",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.auth_config",
+    "source_line": 285,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.login",
+    "source_line": 289,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [],
+    "request_body": {
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/LoginInput"
+          }
+        }
+      },
+      "required": true
+    },
+    "parameters": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.logout",
+    "source_line": 301,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/health",
+    "target_owner": "probes",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.health",
+    "source_line": 307,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/documents",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.upload",
+    "source_line": 349,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/documents",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.documents",
+    "source_line": 353,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/documents/{document_id}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.delete_document",
+    "source_line": 359,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "document_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Document Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.conversations:register_conversations.<locals>.conversations",
+    "source_line": 20,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "After"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "default": 50,
+          "title": "Limit"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/{thread_id}/messages",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.conversations:register_conversations.<locals>.messages",
+    "source_line": 29,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "thread_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread Id"
+        }
+      },
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "title": "After"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "default": 50,
+          "title": "Limit"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/conversations/{thread_id}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.conversations:register_conversations.<locals>.delete",
+    "source_line": 41,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "thread_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/{thread_id}/turns/{turn_id}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.evidence:register_evidence.<locals>.detail",
+    "source_line": 19,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "thread_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread Id"
+        }
+      },
+      {
+        "name": "turn_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Turn Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/{thread_id}/turns/{turn_id}/citations/{chunk_id}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.evidence:register_evidence.<locals>.citation",
+    "source_line": 30,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "thread_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread Id"
+        }
+      },
+      {
+        "name": "turn_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Turn Id"
+        }
+      },
+      {
+        "name": "chunk_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Chunk Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/memories/settings",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.memories:register_memories.<locals>.settings",
+    "source_line": 26,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "PUT",
+    "path": "/api/memories/settings",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.memories:register_memories.<locals>.configure",
+    "source_line": 32,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/MemorySettingsInput"
+          }
+        }
+      },
+      "required": true
+    },
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/memories",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.memories:register_memories.<locals>.memories",
+    "source_line": 40,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "After"
+        }
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": 1,
+          "default": 50,
+          "title": "Limit"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/memories/{memory_id}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.memories:register_memories.<locals>.delete",
+    "source_line": 49,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "memory_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Memory Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/chat/stream",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.progress:register_progress.<locals>.stream",
+    "source_line": 150,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ChatRequest"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Idempotency-Key"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/conversations/{thread}/turns/{turn}/events",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.progress:register_progress.<locals>.events",
+    "source_line": 179,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      },
+      {
+        "name": "turn",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Turn"
+        }
+      },
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "maximum": 200,
+          "minimum": 0,
+          "default": 0,
+          "title": "After"
+        }
+      },
+      {
+        "name": "follow",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": true,
+          "title": "Follow"
+        }
+      },
+      {
+        "name": "last-event-id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last-Event-Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/document-jobs",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.jobs:register_jobs.<locals>.listing",
+    "source_line": 14,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/document-jobs",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.jobs:register_jobs.<locals>.upload",
+    "source_line": 18,
+    "in_openapi": true,
+    "declared_status": 410,
+    "schema_responses": [
+      "410"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/document-jobs/{job_id}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.jobs:register_jobs.<locals>.detail",
+    "source_line": 22,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "job_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Job Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/document-jobs/{job_id}/retry",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.jobs:register_jobs.<locals>.retry",
+    "source_line": 26,
+    "in_openapi": true,
+    "declared_status": 202,
+    "schema_responses": [
+      "202",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "job_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Job Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.listing",
+    "source_line": 68,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.create",
+    "source_line": 72,
+    "in_openapi": true,
+    "declared_status": 201,
+    "schema_responses": [
+      "201",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/LibraryInput"
+          }
+        }
+      },
+      "required": true
+    },
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.detail",
+    "source_line": 76,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/knowledge-bases/{kb}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.remove",
+    "source_line": 82,
+    "in_openapi": true,
+    "declared_status": 204,
+    "schema_responses": [
+      "204",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/members",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.members",
+    "source_line": 86,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/knowledge-bases/{kb}/members",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.member",
+    "source_line": 90,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/MemberInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/knowledge-bases/{kb}/members/{target}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.revoke",
+    "source_line": 95,
+    "in_openapi": true,
+    "declared_status": 204,
+    "schema_responses": [
+      "204",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "target",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Target"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/sources",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.sources",
+    "source_line": 99,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/sources",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.upload",
+    "source_line": 103,
+    "in_openapi": true,
+    "declared_status": 201,
+    "schema_responses": [
+      "201",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "multipart/form-data": {
+          "schema": {
+            "$ref": "#/components/schemas/Body_upload_api_knowledge_bases__kb__sources_post"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/sources/{source}/original",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.original",
+    "source_line": 113,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "source",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Source"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/sources/{source}/preview",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.preview",
+    "source_line": 118,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "source",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Source"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/sources/{source}/build",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.build",
+    "source_line": 123,
+    "in_openapi": true,
+    "declared_status": 202,
+    "schema_responses": [
+      "202",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/BuildInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "source",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Source"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/jobs/{job}/retry",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.retry",
+    "source_line": 128,
+    "in_openapi": true,
+    "declared_status": 202,
+    "schema_responses": [
+      "202",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "job",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Job"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/knowledge-bases/{kb}/documents/{document}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.delete_index",
+    "source_line": 136,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "document",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Document"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/knowledge-bases/{kb}/sources/{source}",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.delete_source",
+    "source_line": 144,
+    "in_openapi": true,
+    "declared_status": 204,
+    "schema_responses": [
+      "204",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "source",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Source"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/chat",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.chat",
+    "source_line": 148,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ChatRequest"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Idempotency-Key"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/service-access",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.service_access",
+    "source_line": 168,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/api/knowledge-bases/{kb}/members/{target}/service-access",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.service_grant",
+    "source_line": 172,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/HandlerInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "target",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Target"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/conversations",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.new_thread",
+    "source_line": 176,
+    "in_openapi": true,
+    "declared_status": 201,
+    "schema_responses": [
+      "201",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/conversations/{thread}/handoff",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.own_handoff",
+    "source_line": 180,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/conversations/{thread}/handoff",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.handoff",
+    "source_line": 184,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/HandoffInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/handoffs",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.handoffs",
+    "source_line": 189,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 32,
+          "default": "",
+          "title": "After"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/handoffs/{case}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.handoff_detail",
+    "source_line": 193,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "case",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Case"
+        }
+      },
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "title": "After"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/handoffs/{case}/actions",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.handoff_action",
+    "source_line": 197,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/HandoffAction"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "case",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Case"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/conversations",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.conversations",
+    "source_line": 202,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/conversations/{thread}/messages",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.messages",
+    "source_line": 207,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      },
+      {
+        "name": "after",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "title": "After"
+        }
+      }
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/knowledge-bases/{kb}/conversations/{thread}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.delete_thread",
+    "source_line": 213,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/conversations/{thread}/turns/{turn}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.turn_detail",
+    "source_line": 221,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      },
+      {
+        "name": "turn",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Turn"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/conversations/{thread}/turns/{turn}/citations/{chunk}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.citation",
+    "source_line": 226,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "thread",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Thread"
+        }
+      },
+      {
+        "name": "turn",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Turn"
+        }
+      },
+      {
+        "name": "chunk",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Chunk"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/versions",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.versions",
+    "source_line": 231,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/versions",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.version_create",
+    "source_line": 235,
+    "in_openapi": true,
+    "declared_status": 201,
+    "schema_responses": [
+      "201",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/VersionInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/versions/{version}/preview",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.version_preview",
+    "source_line": 239,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "version",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Version"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/versions/{version}/build",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.version_build",
+    "source_line": 243,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/BuildInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "version",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Version"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/versions/{version}/check",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.version_check",
+    "source_line": 248,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "version",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Version"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/versions/{version}/review",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.version_review",
+    "source_line": 253,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ReviewInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "version",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Version"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/versions/{version}/publish",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.version_publish",
+    "source_line": 257,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/PublishInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "version",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Version"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/feedback",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.feedback",
+    "source_line": 261,
+    "in_openapi": true,
+    "declared_status": 201,
+    "schema_responses": [
+      "201",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/FeedbackInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/feedback",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.feedback_list",
+    "source_line": 265,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/feedback/{fid}/review",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.feedback_review",
+    "source_line": 269,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ResolutionInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "fid",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Fid"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/knowledge-bases/{kb}/handoffs/{case}/admit",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.solution_admit",
+    "source_line": 273,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/SolutionInput"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      },
+      {
+        "name": "case",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Case"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/knowledge-bases/{kb}/audit",
+    "target_owner": "knowledge-api",
+    "endpoint": "retrieval_graph.api.knowledge:register_knowledge.<locals>.security_audit",
+    "source_line": 277,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "kb",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Kb"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/support/runs",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.start",
+    "source_line": 29,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/RunRequest"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "title": "Idempotency-Key"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/support/runs/{run_id}/reply",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.reply",
+    "source_line": 47,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ReplyRequest"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "run_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Run Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/support/runs",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.recent",
+    "source_line": 58,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": []
+  },
+  {
+    "method": "GET",
+    "path": "/api/support/runs/{run_id}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.read",
+    "source_line": 64,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "run_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Run Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/support/actions/{action_id}/confirm",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.confirm",
+    "source_line": 72,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "action_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Action Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/support/actions/{action_id}/cancel",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.cancel",
+    "source_line": 81,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "action_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Action Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/api/support/tickets/{ticket_id}",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.support.api:register_support.<locals>.ticket",
+    "source_line": 89,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": null,
+    "parameters": [
+      {
+        "name": "ticket_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Ticket Id"
+        }
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/api/chat",
+    "target_owner": "query-api",
+    "endpoint": "retrieval_graph.api.app:create_app.<locals>.chat",
+    "source_line": 375,
+    "in_openapi": true,
+    "declared_status": 200,
+    "schema_responses": [
+      "200",
+      "422"
+    ],
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "request_body": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ChatRequest"
+          }
+        }
+      }
+    },
+    "parameters": [
+      {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Idempotency-Key"
+        }
+      }
+    ]
+  }
+]

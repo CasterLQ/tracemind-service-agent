@@ -1,4 +1,4 @@
-export type Mode = 'dense' | 'hybrid' | 'hybrid_rerank';
+export type Mode = 'dense' | 'hybrid' | 'hybrid_rerank' | 'graph_hybrid';
 export interface Citation {
   document_id: string; chunk_id: string; filename: string;
   page_number?: number | null; chunk_index: number; snippet?: string; source_status?: 'current' | 'stale';
@@ -9,7 +9,7 @@ export interface Result {
   tokens_in?: number | null; tokens_out?: number | null; reason?: string | null;
   outcome?: string | null; agent_steps?: number;
   citations: Citation[]; historical?: boolean; sourcesStale?: boolean; memory_state?: string;
-  retrieval?: { requested_mode?: string; effective_modes?: string[]; fallback_reasons?: string[] };
+  retrieval?: { requested_mode?: string; effective_modes?: string[]; fallback_reasons?: string[]; graph_context_paths?: number };
   memory?: { status?: string };
 }
 export interface Message {
@@ -17,7 +17,7 @@ export interface Message {
   sequence?: number; local_id?: string; turn_status: string; result?: Result;
 }
 export interface ProgressEvent {
-  type: 'accepted' | 'planning' | 'tool_started' | 'tool_finished' | 'evidence_checked' | 'terminal';
+  type: 'accepted' | 'planning' | 'tool_started' | 'tool_finished' | 'graph_retrieved' | 'evidence_checked' | 'terminal';
   sequence?: number; payload: { stage?: string; tool?: string; status?: string; step?: number; count?: number; outcome?: string };
 }
 export interface Memory {

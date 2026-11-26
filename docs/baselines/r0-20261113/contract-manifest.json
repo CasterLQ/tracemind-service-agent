@@ -1,0 +1,23 @@
+{
+  "source_head": "801416649af8b7f7d2299aa9aef8996f1915be62",
+  "preexisting_changed_files": [
+    "README.md",
+    "docs/49-RAG重构架构设计.md",
+    "docs/50-RAG重构迁移与验收清单.md",
+    "docs/README.md",
+    "docs/SESSION_HANDOFF.md"
+  ],
+  "business_files_unchanged": true,
+  "contract_recapture_equal": true,
+  "new_design_links_checked": 27,
+  "missing_links": [],
+  "file_hashes": {
+    "api-behavior.json": "17f3030aad92fa29139d34cdcfb459b4018538f4716e33c289e368a4ff1dab9d",
+    "environment-summary.json": "89f854f4f1a307a9875fa9623b1025ccfe166a13084129f569128b6ca89deef6",
+    "openapi.json": "ee1e8b41a29ef7216a36274540b79591c7a4edf5803237044e3ec3aad9e31382",
+    "routes.json": "12b0ed6504de1f08d5f9a346449fb256ee1ceeecda628546ec2a1ca3b42dc90e",
+    "routes.md": "64664d29f8db63312cea735b23c64d2247eadc0728930f65cceabc05d1012480",
+    "sql-schema.json": "07d7e0c59533ce650c9246f258f9005d98d4ce4adda7f5dffd3b0fbdda9f8ece",
+    "verification-summary.json": "5b75465580da7214ec1c5dcfbbaa7ca328cddfa6dbb1b52b408a32d8f2205eb0"
+  }
+}

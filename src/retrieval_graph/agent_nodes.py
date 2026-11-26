@@ -20,8 +20,8 @@ from retrieval_graph.graph_context import GraphContext, current_execution
 from retrieval_graph.knowledge_scope import current_scope
 from retrieval_graph.memory_policy import instruction
 from retrieval_graph.observability import span
+from retrieval_graph.online.query import INSUFFICIENT, QueryService
 from retrieval_graph.schemas.models import Citation
-from retrieval_graph.services import INSUFFICIENT, RagRuntime
 from retrieval_graph.state import State
 from retrieval_graph.telemetry import event
 from retrieval_graph.tools.registry import ToolRegistry
@@ -107,7 +107,7 @@ def budgeted(
     return wrapped
 
 
-def runtime(config: RunnableConfig) -> RagRuntime:
+def runtime(config: RunnableConfig) -> QueryService:
     """Read server dependencies, never model-provided values."""
     return config["configurable"]["rag_runtime"]  # type: ignore[no-any-return]
 
@@ -137,6 +137,7 @@ async def begin_turn(state: State, *, config: RunnableConfig) -> dict[str, Any]:
         "call_counts": {},
         "errors": [],
         "search_report": [],
+        "graph_paths": [],
         "context_report": [],
         "tokens_in": None,
         "tokens_out": None,
@@ -270,10 +271,10 @@ async def act(state: State, *, config: RunnableConfig) -> dict[str, Any]:
             ).execute(
                 action.name, action.arguments, user=config["configurable"]["user_id"]
             )
-        merged = {
-            (d.metadata["chunk_id"], d.metadata["generation"]): d
-            for d in [*state.retrieved_docs, *result.documents]
-        }
+        merged = {}
+        for document in [*result.documents, *state.retrieved_docs]:
+            key = (document.metadata["chunk_id"], document.metadata["generation"])
+            merged.setdefault(key, document)
         update["retrieved_docs"] = list(merged.values())
         update["tool_results"] = [
             *state.tool_results,
@@ -284,11 +285,16 @@ async def act(state: State, *, config: RunnableConfig) -> dict[str, Any]:
             },
         ]
         if result.search:
+            graph = result.search.graph
+            if graph:
+                update["tool_results"][-1]["graph_paths"] = graph.get("paths", [])
+                await r.progress.emit(ctx.turn if ctx is not None else None, "graph_retrieved", {"status": graph["status"], "count": len(graph.get("paths", []))})
             update["search_report"] = [
                 *state.search_report,
                 {
                     "effective_mode": result.search.effective_mode,
                     "fallback_reasons": result.search.fallback_reasons,
+                    **({"graph": graph} if graph else {}),
                 },
             ]
     except TimeoutError:
@@ -297,6 +303,8 @@ async def act(state: State, *, config: RunnableConfig) -> dict[str, Any]:
         if exc.code.startswith("DB_") or exc.code in {
             "CONTEXT_LIMIT",
             "STORAGE_UNAVAILABLE",
+            "UNAUTHENTICATED",
+            "FORBIDDEN",
         }:
             raise
         update.update(
@@ -321,6 +329,9 @@ async def verify(state: State, *, config: RunnableConfig) -> dict[str, Any]:
     if state.reason or state.plan:
         return {}
     r = runtime(config)
+    if config["configurable"]["retrieval_mode"] == "graph_hybrid":
+        from retrieval_graph.search.graph_recall import GraphRecall, tool_paths
+        await GraphRecall(r.metadata).revalidate(config["configurable"]["user_id"], tool_paths(state.tool_results))
     expected = {
         (d.metadata["chunk_id"], d.metadata["generation"]) for d in state.retrieved_docs
     }
@@ -348,6 +359,7 @@ async def verify(state: State, *, config: RunnableConfig) -> dict[str, Any]:
         question=state.question,
         documents=docs,
         history=r.chat_messages(list(state.messages[:-1])),
+        tool_results=state.tool_results if config["configurable"]["retrieval_mode"] == "graph_hybrid" else None,
     )
     docs = [d for d in docs if d.metadata["chunk_id"] in context.included_chunk_ids]
     if not docs:
@@ -368,6 +380,9 @@ async def verify(state: State, *, config: RunnableConfig) -> dict[str, Any]:
 async def answer(state: State, *, config: RunnableConfig) -> dict[str, Any]:
     """Finalize from validated evidence or a deterministic terminal message."""
     r = runtime(config)
+    if config["configurable"]["retrieval_mode"] == "graph_hybrid":
+        from retrieval_graph.search.graph_recall import GraphRecall, tool_paths
+        await GraphRecall(r.metadata).revalidate(config["configurable"]["user_id"], tool_paths(state.tool_results))
     if state.execution_policy == "adaptive-v1" and state.clarification:
         citations = [
             Citation(
@@ -397,8 +412,18 @@ async def answer(state: State, *, config: RunnableConfig) -> dict[str, Any]:
             "reason": "direct",
         }
     elif state.reason:
+        refusal = INSUFFICIENT
+        scope = current_scope.get()
+        if scope is not None:
+            limit = "本轮已达到模型调用上限。" if state.reason == "chat_call_limit" else ""
+            refusal = (
+                f"当前资料范围为型号“{scope.knowledge_model}”、手册版本“{scope.knowledge_version}”。"
+                + limit
+                + "现有证据不足以给出所问步骤。其他型号的资料未包含在本次查询范围内，"
+                "不能跨型号套用维修建议。请切换到目标型号范围并补充对应手册，或确认当前查询范围。"
+            )
         result = {
-            "messages": [AIMessage(content=INSUFFICIENT)],
+            "messages": [AIMessage(content=refusal)],
             "citations": [],
             "reason": state.reason,
         }
@@ -421,6 +446,8 @@ async def answer(state: State, *, config: RunnableConfig) -> dict[str, Any]:
     budget = config["configurable"]["chat_budget"]
     if state.reason == "knowledge_scope_required":
         result["outcome"] = "needs_clarification"
+    if state.reason in {"step_limit", "chat_call_limit", "repeated_call_limit"}:
+        result["outcome"] = "budget_exhausted"
     if state.execution_policy == "adaptive-v1":
         result["outcome"] = state.outcome or (
             "answered" if result.get("citations") or state.route in {"direct", "memory"}
