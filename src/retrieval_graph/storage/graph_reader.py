@@ -1,6 +1,9 @@
 """Read bounded same-scope graph paths and immutable original evidence."""
 
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
+from hashlib import sha256
+
+from sqlalchemy import func, select
 
 from retrieval_graph.contracts.graph_query import (
     MAX_SNAPSHOT_ASSERTIONS,
@@ -9,7 +12,45 @@ from retrieval_graph.contracts.graph_query import (
 from retrieval_graph.errors import AppError
 from retrieval_graph.knowledge_access import access
 from retrieval_graph.storage.graph_extractions import GraphExtractionStore
+from retrieval_graph.storage.graph_models import GraphSnapshotRow
 from retrieval_graph.storage.graph_snapshots import GraphSnapshots, verify_graph
+from retrieval_graph.storage.models import ChunkRow, DocumentRow
+
+PREDICATE_PRIORITY: dict[str, int] = {
+    "REQUIRES_ACTION": 70,
+    "RECOMMENDS_ACTION": 60,
+    "TARGETS": 50,
+    "HAS_SYMPTOM": 45,
+    "INVOLVES_COMPONENT": 40,
+    "DEFINES_FAULT": 20,
+    "HAS_COMPONENT": 10,
+}
+
+CERTAINTY_PRIORITY: dict[str, int] = {
+    "stated": 3,
+    "conditional": 2,
+    "possible": 1,
+}
+
+TOPOLOGY_CACHE_MAX_ENTRIES = 16
+_TOPOLOGY_CACHE: OrderedDict[tuple[str, ...], tuple[object, dict, list]] = OrderedDict()
+
+
+def clear_topology_cache() -> None:
+    """Clear the process-local verified graph topology cache."""
+    _TOPOLOGY_CACHE.clear()
+
+
+def _edge_sort_key(item: tuple[dict, str, str]) -> tuple[int, int, str, str, str]:
+    """Prioritize actionable fault-troubleshooting relations deterministically."""
+    assertion, target, direction = item
+    return (
+        -PREDICATE_PRIORITY.get(str(assertion.get("predicate") or ""), 0),
+        -CERTAINTY_PRIORITY.get(str(assertion.get("certainty") or "stated"), 0),
+        str(assertion["assertion_id"]),
+        str(target),
+        str(direction),
+    )
 
 
 def scope_matches(source, request):
@@ -47,8 +88,8 @@ def conflicts(assertions):
     return result
 
 
-def traverse(nodes, assertions, seed, request):
-    """Expand deterministic simple paths while enforcing every output budget."""
+def traverse(nodes, assertions, seed, request, *, max_fanout_per_node=None):
+    """Expand deterministic weighted simple paths while enforcing fan-out and output budgets."""
     adjacency = defaultdict(list)
     for assertion in assertions:
         if assertion["predicate"] not in request.predicates:
@@ -62,7 +103,7 @@ def traverse(nodes, assertions, seed, request):
                 (assertion, assertion["subject"], "reverse")
             )
     for candidates in adjacency.values():
-        candidates.sort(key=lambda item: (item[0]["assertion_id"], item[1], item[2]))
+        candidates.sort(key=_edge_sort_key)
     selected_nodes = {seed["entity_id"]: seed}
     selected_assertions = {}
     paths, frontier = [], [([seed["entity_id"]], [])]
@@ -70,23 +111,31 @@ def traverse(nodes, assertions, seed, request):
     for _ in range(request.max_hops):
         following = []
         for path_nodes, hops in frontier:
-            for assertion, target, direction in adjacency[path_nodes[-1]]:
+            edges = adjacency[path_nodes[-1]]
+            if max_fanout_per_node is not None and len(edges) > max_fanout_per_node:
+                reasons.append("fanout_limit")
+                edges = edges[:max_fanout_per_node]
+            hard_stop = False
+            for assertion, target, direction in edges:
                 if target in path_nodes:
                     continue
                 assertion_id = assertion["assertion_id"]
+                step_limits = []
                 if (
                     target not in selected_nodes
                     and len(selected_nodes) >= request.max_nodes
                 ):
-                    reasons.append("node_limit")
+                    step_limits.append("node_limit")
                 if (
                     assertion_id not in selected_assertions
                     and len(selected_assertions) >= request.max_assertions
                 ):
-                    reasons.append("assertion_limit")
+                    step_limits.append("assertion_limit")
                 if len(paths) >= request.max_paths:
-                    reasons.append("path_limit")
-                if reasons:
+                    step_limits.append("path_limit")
+                if step_limits:
+                    reasons.extend(step_limits)
+                    hard_stop = True
                     break
                 selected_nodes[target] = nodes[target]
                 selected_assertions[assertion_id] = assertion
@@ -101,9 +150,9 @@ def traverse(nodes, assertions, seed, request):
                 ]
                 paths.append({"nodes": next_nodes, "hops": next_hops})
                 following.append((next_nodes, next_hops))
-            if reasons:
+            if hard_stop:
                 break
-        if reasons:
+        if any(r in ("node_limit", "assertion_limit", "path_limit") for r in reasons):
             break
         frontier = following
     facts = list(selected_assertions.values())
@@ -126,6 +175,52 @@ class GraphReader:
         """Share the query application's transactional metadata lifecycle."""
         self.metadata = metadata
 
+    async def _cache_key(self, session, version, graph, request):
+        """Build a live SQL freshness fingerprint before serving any cached topology."""
+        snapshot = await session.get(GraphSnapshotRow, graph["snapshot_id"])
+        if snapshot is None or snapshot.content_hash != graph.get("content_hash"):
+            return None
+        doc_ids = [fact["document_id"] for fact in version.manifest.get("documents", [])]
+        if not doc_ids:
+            return None
+        doc_rows = list(
+            await session.execute(
+                select(
+                    DocumentRow.document_id,
+                    DocumentRow.knowledge_model,
+                    DocumentRow.knowledge_version,
+                    DocumentRow.generation,
+                )
+                .where(DocumentRow.document_id.in_(doc_ids))
+                .order_by(DocumentRow.document_id)
+            )
+        )
+        chunk_stats = (
+            await session.execute(
+                select(
+                    func.count(ChunkRow.chunk_id),
+                    func.coalesce(func.sum(func.length(ChunkRow.text)), 0),
+                ).where(ChunkRow.user_id == "kb:" + version.version_id)
+            )
+        ).one()
+        doc_sig = sha256(
+            "|".join(
+                f"{did}:{model}:{ver}:{gen}" for did, model, ver, gen in doc_rows
+            ).encode("utf-8")
+        ).hexdigest()[:16]
+        return (
+            version.knowledge_base_id,
+            version.version_id,
+            str(version.manifest_hash or ""),
+            snapshot.snapshot_id,
+            snapshot.content_hash,
+            request.knowledge_model,
+            request.knowledge_version,
+            str(chunk_stats[0]),
+            str(chunk_stats[1]),
+            doc_sig,
+        )
+
     async def read_facts(self, session, user, kb, version_id, request):
         """Return already validated same-scope facts to bounded query consumers."""
         version = await GraphSnapshots(self.metadata).version(
@@ -145,6 +240,19 @@ class GraphReader:
             raise AppError(
                 "GRAPH_CAPACITY_LIMIT", "图谱超过当前读取容量，请缩小知识版本。", 413
             )
+        use_cache = bool(
+            getattr(getattr(self.metadata, "settings", None), "graph_topology_cache_enabled", True)
+        )
+        cache_key = (
+            await self._cache_key(session, version, graph, request)
+            if use_cache
+            else None
+        )
+        if cache_key is not None and cache_key in _TOPOLOGY_CACHE:
+            _TOPOLOGY_CACHE.move_to_end(cache_key)
+            snapshot_meta, cached_nodes, cached_assertions = _TOPOLOGY_CACHE[cache_key]
+            return version, snapshot_meta, cached_nodes, cached_assertions
+
         snapshot, _, entity_rows, assertion_rows = await verify_graph(
             session, version, include_facts=True
         )
@@ -171,6 +279,18 @@ class GraphReader:
                         "GRAPH_SNAPSHOT_INVALID", "关系端点不属于同一资料范围。", 409
                     )
                 assertions.append(row.payload)
+        if cache_key is not None:
+            snapshot_meta = type(
+                "CachedSnapshot",
+                (),
+                {
+                    "snapshot_id": snapshot.snapshot_id,
+                    "content_hash": snapshot.content_hash,
+                },
+            )()
+            _TOPOLOGY_CACHE[cache_key] = (snapshot_meta, nodes, assertions)
+            while len(_TOPOLOGY_CACHE) > TOPOLOGY_CACHE_MAX_ENTRIES:
+                _TOPOLOGY_CACHE.popitem(last=False)
         return version, snapshot, nodes, assertions
 
     async def query(self, user, kb, version_id, request):

@@ -1,7 +1,5 @@
 """Recall source-complete graph paths under trusted conversation identity and scope."""
 
-import re
-
 from retrieval_graph.contracts.graph_query import GraphQueryInput, GraphScope
 from retrieval_graph.errors import AppError
 from retrieval_graph.knowledge_access import access
@@ -11,7 +9,12 @@ from retrieval_graph.knowledge_identity import (
     session_owner,
 )
 from retrieval_graph.knowledge_scope import current_scope
-from retrieval_graph.storage.graph_reader import GraphReader, traverse
+from retrieval_graph.search.entity_linking import link_entities, matches_term
+from retrieval_graph.storage.graph_reader import (
+    PREDICATE_PRIORITY,
+    GraphReader,
+    traverse,
+)
 from retrieval_graph.storage.manifests import verify_hash
 from retrieval_graph.storage.versions import VersionRow
 
@@ -31,9 +34,7 @@ RECOVERABLE = {
 
 def matches_name(name, query):
     """Match exact names without allowing a short code inside another identifier."""
-    left = r"(?<![A-Za-z0-9_\-])" if name[0].isascii() and name[0].isalnum() else ""
-    right = r"(?![A-Za-z0-9_\-])" if name[-1].isascii() and name[-1].isalnum() else ""
-    return re.search(left + re.escape(name) + right, query, re.IGNORECASE) is not None
+    return matches_term(name, query)
 
 
 class GraphRecall:
@@ -82,32 +83,22 @@ class GraphRecall:
                 scope,
                 (version, snapshot, nodes, assertions),
             ) = await self._facts(session, user)
-            seeds = [
-                node for node in nodes.values() if matches_name(node["name"], query)
-            ]
-            seeds.sort(
-                key=lambda node: (
-                    node["type"] != "FaultCode",
-                    -len(node["name"]),
-                    node["entity_id"],
-                )
-            )
-            if not seeds:
+            linked_seeds, disambiguated = link_entities(query, nodes, max_seeds=2)
+            if not linked_seeds:
                 raise AppError(
-                    "GRAPH_ENTITY_NOT_FOUND", "问题未精确匹配图谱实体。", 409
+                    "GRAPH_ENTITY_NOT_FOUND", "问题未匹配到图谱实体。", 409
                 )
-            names = {}
-            for seed in seeds:
-                key = seed["name"].casefold()
-                if key in names and names[key] != seed["entity_id"]:
-                    raise AppError(
-                        "GRAPH_ENTITY_AMBIGUOUS", "图谱实体名称存在歧义。", 409
-                    )
-                names[key] = seed["entity_id"]
             by_id = {a["assertion_id"]: a for a in assertions}
+            max_fanout = getattr(
+                getattr(self.metadata, "settings", None),
+                "graph_max_fanout_per_node",
+                8,
+            )
             proposed = []
             seen = set()
-            for seed in seeds[:2]:
+            fanout_truncated = False
+            for linked in linked_seeds:
+                seed = linked.node
                 request = GraphQueryInput(
                     **scope.model_dump(),
                     entity_id=seed["entity_id"],
@@ -115,7 +106,15 @@ class GraphRecall:
                     max_assertions=32,
                     max_paths=16,
                 )
-                expanded = traverse(nodes, assertions, seed, request)
+                expanded = traverse(
+                    nodes,
+                    assertions,
+                    seed,
+                    request,
+                    max_fanout_per_node=max_fanout,
+                )
+                if "fanout_limit" in expanded["truncation_reasons"]:
+                    fanout_truncated = True
                 for path in expanded["paths"]:
                     identity = tuple(h["assertion_id"] for h in path["hops"])
                     if identity in seen:
@@ -123,6 +122,10 @@ class GraphRecall:
                     seen.add(identity)
                     facts = [by_id[h["assertion_id"]] for h in path["hops"]]
                     chunks = list(dict.fromkeys(a["source"]["chunk_id"] for a in facts))
+                    weight = sum(
+                        PREDICATE_PRIORITY.get(str(a.get("predicate") or ""), 0)
+                        for a in facts
+                    )
                     proposed.append(
                         {
                             "snapshot_id": snapshot.snapshot_id,
@@ -140,11 +143,13 @@ class GraphRecall:
                             "hops": path["hops"],
                             "assertions": facts,
                             "chunk_ids": chunks,
+                            "_weight": weight,
                         }
                     )
             proposed.sort(
                 key=lambda path: (
                     -len(path["hops"]),
+                    -path["_weight"],
                     tuple(h["assertion_id"] for h in path["hops"]),
                 )
             )
@@ -153,7 +158,8 @@ class GraphRecall:
                 union = list(dict.fromkeys([*chunk_ids, *path["chunk_ids"]]))
                 if len(union) > maximum_chunks:
                     continue
-                paths.append(path)
+                clean_path = {k: v for k, v in path.items() if k != "_weight"}
+                paths.append(clean_path)
                 chunk_ids = union
                 if len(paths) == 4:
                     break
@@ -161,8 +167,20 @@ class GraphRecall:
             return {
                 "paths": paths,
                 "chunk_ids": chunk_ids,
-                "matched_entities": len(seeds[:2]),
-                "truncated": len(paths) < len(proposed),
+                "matched_entities": len(linked_seeds),
+                "seed_links": [
+                    {
+                        "entity_id": item.node["entity_id"],
+                        "name": item.node["name"],
+                        "type": item.node["type"],
+                        "match_kind": item.match_kind,
+                        "matched_term": item.matched_term,
+                    }
+                    for item in linked_seeds
+                ],
+                "disambiguated": disambiguated,
+                "fanout_truncated": fanout_truncated,
+                "truncated": len(paths) < len(proposed) or fanout_truncated,
                 "snapshot_id": snapshot.snapshot_id,
                 "content_hash": snapshot.content_hash,
             }

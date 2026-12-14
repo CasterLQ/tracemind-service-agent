@@ -40,8 +40,12 @@ class SearchService:
             legacy = settings
             settings, evidence, vectors = legacy.settings, legacy.metadata, legacy.vectors
             embedding = legacy.embedding_client
-            from retrieval_graph.search.rerank import ChatReranker
-            reranker = ChatReranker(legacy)
+            if hasattr(legacy, "get_reranker"):
+                reranker = legacy.get_reranker()
+            else:
+                from retrieval_graph.search.rerank import ChatReranker
+
+                reranker = ChatReranker(legacy)
             from retrieval_graph.search.graph_recall import GraphRecall
             graph_recall = GraphRecall(legacy.metadata)
         self.settings, self.evidence, self.vectors, self.embedding = settings, evidence, vectors, embedding
@@ -133,16 +137,26 @@ class SearchService:
         result = SearchResult(docs, mode, effective, fallbacks)
         result.timings_ms["retrieval"] = (perf_counter() - started) * 1000
         result.timings_ms["rerank"] = 0.0
-        if mode == "hybrid_rerank":
+        should_rerank = mode == "hybrid_rerank" or (
+            mode == "graph_hybrid"
+            and self.settings.graph_rerank_enabled
+            and self.settings.rerank_enabled
+            and self.settings.rerank_provider == "cross_encoder"
+            and self.reranker is not None
+        )
+        if should_rerank:
             rerank_started = perf_counter()
             if self.reranker is None:
                 raise AppError("RERANK_UNAVAILABLE", "此运行角色未配置重排服务。")
             reranked = await self.reranker.rerank(query, docs)
             result.timings_ms["rerank"] = (perf_counter() - rerank_started) * 1000
             result.documents = reranked.documents
+            result.rerank_provider = getattr(reranked, "provider", None)
+            if getattr(reranked, "scores", None):
+                result.rerank_scores = dict(reranked.scores)
             if reranked.reason:
                 result.fallback_reasons.append(reranked.reason)
-            else:
+            elif not result.effective_mode.endswith("_rerank"):
                 result.effective_mode += "_rerank"
         result.documents = result.documents[: self.settings.retrieval_top_k]
         if mode == "graph_hybrid":
