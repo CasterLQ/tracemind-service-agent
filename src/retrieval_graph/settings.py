@@ -63,7 +63,18 @@ class Settings(BaseSettings):
     bm25_max_chunks: int = Field(default=5000, ge=1, le=50000)
     bm25_max_bytes: int = Field(default=8 * 1024 * 1024, ge=1024, le=64 * 1024 * 1024)
     rerank_enabled: bool = True
+    rerank_provider: Literal["chat", "cross_encoder", "none"] = "chat"
+    rerank_api_format: Literal["auto", "dashscope", "standard"] = "auto"
+    rerank_base_url: str = ""
+    rerank_model: str = ""
+    rerank_api_key: SecretStr = SecretStr("")
+    rerank_instruct: str = ""
     rerank_timeout_seconds: float = Field(default=10, gt=0, le=60)
+    rerank_min_score: float | None = Field(default=None, ge=-100.0, le=100.0)
+    rerank_max_doc_chars: int = Field(default=2000, ge=100, le=16000)
+    graph_max_fanout_per_node: int = Field(default=8, ge=1, le=64)
+    graph_topology_cache_enabled: bool = True
+    graph_rerank_enabled: bool = True
     agent_max_steps: int = Field(default=6, ge=1, le=12)
     agent_policy: Literal["legacy", "adaptive"] = "legacy"
     support_agent_enabled: bool = False

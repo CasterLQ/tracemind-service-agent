@@ -1,0 +1,827 @@
+{
+  "benchmark_id": "tracemind-bench-v1",
+  "description": "48-question equipment troubleshooting & knowledge governance benchmark grounded in pinned official Prusa GPLv3 manuals (731cf8f46ab4 & 4d9bab2eb968).",
+  "categories": {
+    "S": "Single-hop factual troubleshooting",
+    "M": "Cross-document / cross-subsystem multi-hop troubleshooting with conditions & action ordering",
+    "G": "Knowledge governance: cross-model isolation & version diff boundaries",
+    "N": "Unanswerable / missing specification / cross-scope refusal"
+  },
+  "questions": [
+    {
+      "id": "S01",
+      "category": "S",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 故障码 04105 说明哪个电机卡滞？现场建议检查哪两项？界面按钮是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt"],
+      "anchor_checks": {"mmu-mechanical.txt": ["04105", "Pulley motor stalled", "check the wiring", "[Retry]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 Pulley 电机卡滞（stalled）"},
+        {"id": "r2", "description": "指出确保 Pulley 可自由移动并检查接线（wiring）"},
+        {"id": "r3", "description": "指出界面动作为 Retry"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S02",
+      "category": "S",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04115 故障说明哪个部件无法归零？要求检查什么？界面提供哪个按钮？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt"],
+      "anchor_checks": {"mmu-mechanical.txt": ["04115", "The Selector cannot home properly", "blocking its movement", "[Retry]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 Selector 无法正常归零"},
+        {"id": "r2", "description": "指出检查是否有异物阻挡其移动"},
+        {"id": "r3", "description": "指出界面按钮为 Retry"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S03",
+      "category": "S",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04202 涉及哪个电机的 TMC 驱动？原文状态是接近过热还是已过热？正文处理步骤和界面按钮分别是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-thermal.txt"],
+      "anchor_checks": {"mmu-thermal.txt": ["04202", "Pulley motor is overheated", "Cool down the MMU board and reset MMU", "[ResetMMU]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 Pulley 电机 TMC 驱动且状态为已过热（overheated）"},
+        {"id": "r2", "description": "指出先冷却 MMU 主板，再复位 MMU"},
+        {"id": "r3", "description": "指出界面按钮为 ResetMMU"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S04",
+      "category": "S",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04307 检测到几伏欠压？可能存在什么问题？建议检查什么？界面按钮是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-electrical.txt"],
+      "anchor_checks": {"mmu-electrical.txt": ["04307", "5V undervoltage", "issue with the electronics", "wiring and connectors", "[ResetMMU]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 5V 欠压且提示电子元件可能存在问题"},
+        {"id": "r2", "description": "指出检查接线和连接器（wiring and connectors）"},
+        {"id": "r3", "description": "指出界面按钮为 ResetMMU"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S05",
+      "category": "S",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04502 故障要求检查 G-code 中的什么范围？界面提供哪两个动作？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-system.txt"],
+      "anchor_checks": {"mmu-system.txt": ["04502", "tool index out of range (T0-T4)", "[StopPrint,ResetMMU]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出检查 G-code 中工具索引是否超出 T0-T4 范围"},
+        {"id": "r2", "description": "指出界面提供 StopPrint 和 ResetMMU 两个动作"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S06",
+      "category": "S",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04507 要求从 MMU 哪一侧取出耗材？Tip 说明什么情况下会自动弹出耗材？界面动作是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-system.txt"],
+      "anchor_checks": {"mmu-system.txt": ["04507", "from the front of the MMU", "end of the spool is reached", "[Continue]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出从 MMU 前部（front）取出已弹出的耗材"},
+        {"id": "r2", "description": "指出 Tip 说明当料盘耗尽（end of the spool）时会自动弹出"},
+        {"id": "r3", "description": "指出界面动作为 Continue"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S07",
+      "category": "S",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 报 XX109 是什么未检测到？不放上会有什么风险？界面提供哪两个动作？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-mechanical.txt"],
+      "anchor_checks": {"mk4-mechanical.txt": ["XX109", "Steel sheet was not detected", "prevent printer damage", "[Retry, Skip]"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出未检测到钢板（Steel sheet）"},
+        {"id": "r2", "description": "指出需要放上钢板以防止打印机损坏"},
+        {"id": "r3", "description": "指出界面动作为 Retry 和 Skip"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S08",
+      "category": "S",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 报 XX523 说明什么校准未完成？正文要求按什么顺序处理？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-system.txt"],
+      "anchor_checks": {"mk4-system.txt": ["XX523", "Loadcell calibration is incomplete", "Restart the printer and calibrate loadcell"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 Loadcell（称重传感器）校准未完成"},
+        {"id": "r2", "description": "指出先重启打印机，再校准 Loadcell"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S09",
+      "category": "S",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 报 XX828 是哪个风扇未转动？正文给出的排查步骤先后顺序是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-connectivity.txt"],
+      "anchor_checks": {"mk4-connectivity.txt": ["XX828", "Hotend fan not spinning", "Check it for possible debris, then inspect the wiring"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 Hotend 风扇（热端风扇）未转动"},
+        {"id": "r2", "description": "指出先检查是否有异物/碎屑（debris），再检查接线（wiring）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S10",
+      "category": "S",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "XL 报 XX305 是哪条轴归零失败？正文要求确认哪两条轴没有障碍物？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-electrical.txt"],
+      "anchor_checks": {"xl-electrical.txt": ["XX305", "Failed to home the Y-axis", "no obstacle on X-axis or Y-axis"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出 Y 轴归零失败"},
+        {"id": "r2", "description": "指出确认 X 轴和 Y 轴均无障碍物"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S11",
+      "category": "S",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "XL 报 XX539 说明哪个控制器无响应？通信恢复前腔室加热处于什么状态？应检查哪两项？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-system.txt"],
+      "anchor_checks": {"xl-system.txt": ["XX539", "chamber heater controller is not responding", "remain off until communication is restored", "cable connections and power supply"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出腔室加热控制器（chamber heater controller）无响应"},
+        {"id": "r2", "description": "指出在通信恢复前腔室加热保持关闭"},
+        {"id": "r3", "description": "指出检查控制器线缆连接与供电（cable connections and power supply）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "S12",
+      "category": "S",
+      "knowledge_model": "MINI",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MINI 报 XX201 预热错误时，正文要求检查哪个部件的加热器与热敏电阻线束？",
+      "expected_outcome": "answered",
+      "required_sources": ["mini-temperature.txt"],
+      "anchor_checks": {"mini-temperature.txt": ["XX201", "PREHEAT ERROR", "heatbed heater & thermistor wiring"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出检查热床（heatbed）的加热器与热敏电阻接线是否损坏"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "M01",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 同时出现 04108 和 04211 时，各自对应的故障现象、条件性检查步骤和界面动作分别是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt", "mmu-thermal.txt"],
+      "anchor_checks": {
+        "mmu-mechanical.txt": ["04108", "Inspect the filament tip shape", "if needed", "[Continue]"],
+        "mmu-thermal.txt": ["04211", "Selector motor is almost overheating", "sufficient airflow", "[Continue,ResetMMU]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "04108：装入挤出机失败，检查耗材尖端形状，保留“必要时（if needed）”再微调传感器校准的条件，界面动作 Continue"},
+        {"id": "r2", "description": "04211：Selector 电机 TMC 驱动接近过热（almost overheating），确保 MMU 板附近气流充足，界面动作 Continue 或 ResetMMU"},
+        {"id": "r3", "description": "同时引用机械与温度两份来源"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M02",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "围绕 Selector 电机排查 04116、04212 和 04311 三个故障码：各自的故障现象、正文处理步骤、何时联系技术支持，以及界面按钮各是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt", "mmu-thermal.txt", "mmu-electrical.txt"],
+      "anchor_checks": {
+        "mmu-mechanical.txt": ["04116", "The Selector cannot move", "blocking its movement", "wiring is correct", "[Retry]"],
+        "mmu-thermal.txt": ["04212", "Selector motor is overheated", "Cool down the MMU board and reset MMU", "[ResetMMU]"],
+        "mmu-electrical.txt": ["04311", "Selector motor is not responding", "Try resetting the MMU", "If the issue persists contact support", "[ResetMMU]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "04116：Selector 无法移动，检查阻挡物和接线，按钮 Retry"},
+        {"id": "r2", "description": "04212：Selector TMC 驱动已过热，先冷却 MMU 主板再复位 MMU，按钮 ResetMMU"},
+        {"id": "r3", "description": "04311：Selector TMC 驱动无响应，先尝试复位 MMU，明确保留“若问题持续则联系支持”的条件，按钮 ResetMMU"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M03",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "针对 Idler 电机的 04125、04221 和 04324 三个故障，分别说明故障类型/现象、排查措施、哪些明确要求持续异常时联系支持，以及各自界面按钮。",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt", "mmu-thermal.txt", "mmu-electrical.txt"],
+      "anchor_checks": {
+        "mmu-mechanical.txt": ["04125", "The Idler cannot home properly", "blocking its movement", "[Retry]"],
+        "mmu-thermal.txt": ["04221", "Idler motor is almost overheating", "sufficient airflow", "[Continue,ResetMMU]"],
+        "mmu-electrical.txt": ["04324", "Short circuit on the Idler TMC driver", "Check the wiring and connectors", "If the issue persists contact support", "[ResetMMU]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "04125：Idler 无法归零，检查阻挡物，按钮 Retry"},
+        {"id": "r2", "description": "04221：Idler TMC 驱动接近过热，确保 MMU 板附近气流充足，按钮 Continue / ResetMMU"},
+        {"id": "r3", "description": "04324：Idler TMC 驱动短路，检查接线和连接器，明确“问题持续则联系支持”，按钮 ResetMMU"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M04",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "对比 MMU 04106 与 04501：两者分别在什么状态下触发、要求先检查或执行什么步骤，以及界面按钮有何差异？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt", "mmu-system.txt"],
+      "anchor_checks": {
+        "mmu-mechanical.txt": ["04106", "triggered too early while loading to extruder", "stuck in PTFE tube", "[Retry]"],
+        "mmu-system.txt": ["04501", "filament is already loaded", "Unload it first", "[Unload,Continue]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "04106：装入挤出机时耗材传感器过早触发，检查 PTFE 管内是否卡滞并检查传感器读数，按钮 Retry"},
+        {"id": "r2", "description": "04501：耗材已装载导致无法执行操作，必须先卸载（Unload it first），按钮 Unload 和 Continue"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M05",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04306（供电异常）与 04401（无响应）在现场排查要求上有何共同点？在后续联系支持条件与界面按钮上有何区别？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-electrical.txt", "mmu-system.txt"],
+      "anchor_checks": {
+        "mmu-electrical.txt": ["04306", "power-related issue", "Check the wiring and connectors", "If the issue persists, contact support", "[ResetMMU]"],
+        "mmu-system.txt": ["04401", "MMU not responding", "Check the wiring and connectors", "[ResetMMU,DisableMMU]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "共同点：两者均要求检查接线和连接器（wiring and connectors）"},
+        {"id": "r2", "description": "差异：04306 写明问题持续联系支持且按钮仅 ResetMMU；04401 按钮提供 ResetMMU 和 DisableMMU"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "M06",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "结合编码规范与温度故障定义，说明 04201 和 04202 的前缀/类别含义、热状态区别、正文处理步骤和界面按钮差异。",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-thermal.txt", "mmu-code-format.md"],
+      "anchor_checks": {
+        "mmu-thermal.txt": ["04201", "almost overheating", "sufficient airflow", "[Continue,ResetMMU]", "04202", "overheated", "Cool down the MMU board and reset MMU", "[ResetMMU]"],
+        "mmu-code-format.md": ["04", "Temperature"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "依据编码规则指出 04 代表 MMU，类别位 2 代表温度（Temperature）"},
+        {"id": "r2", "description": "04201 为接近过热，确保气流充足，按钮 Continue / ResetMMU"},
+        {"id": "r3", "description": "04202 为已过热，先冷却 MMU 主板再复位 MMU，按钮仅 ResetMMU"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "M07",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 04102 与 04506 都涉及手动退料或确认无耗材，请结合各自故障码类别说明它们的触发原因、检查项和界面动作。",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical.txt", "mmu-system.txt"],
+      "anchor_checks": {
+        "mmu-mechanical.txt": ["04102", "FINDA didn't switch off while unloading filament", "Try unloading manually", "[Retry]"],
+        "mmu-system.txt": ["04506", "Filament detected unexpectedly", "Ensure no filament is loaded", "Check the sensors and wiring", "[Retry]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "04102（机械类）：退料时 FINDA 未关闭，尝试手动退料并确保耗材可移动且 FINDA 正常，按钮 Retry"},
+        {"id": "r2", "description": "04506（系统/用户操作类）：意外检测到耗材，确保没有装载耗材并检查传感器与接线，按钮 Retry"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M08",
+      "category": "M",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "对比 MMU 04504（固件更新）与 04505（运行时错误）：两者在故障原因、固件更新/复位要求及界面动作上有何异同？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-system.txt"],
+      "anchor_checks": {
+        "mmu-system.txt": ["04504", "incompatible with the printer's FW", "Update to compatible version", "[ResetMMU,DisableMMU]", "04505", "Internal runtime error", "Try resetting the MMU or updating the firmware", "[ResetMMU]"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "04504：MMU 固件与打印机固件不兼容，要求更新到兼容版本（简述提及 3.0.1），按钮 ResetMMU / DisableMMU"},
+        {"id": "r2", "description": "04505：内部运行时错误，尝试复位 MMU 或更新固件，按钮仅 ResetMMU"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "M09",
+      "category": "M",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 遇到 XX101（疑似卡料）和 XX116（多次装载错误警告）时，各自的操作先后顺序、需检查清洁的 Nextruder 部件以及 XX101 的界面按钮是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-mechanical.txt"],
+      "anchor_checks": {
+        "mk4-mechanical.txt": ["XX101", "unload it from nextruder and load it again", "[Unload]", "XX116", "Run Nextruder Maintenance", "Nextruder main-plate"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "XX101：耗材疑似卡住（保留推测语气），先从 Nextruder 卸出再重新装载，界面动作 Unload"},
+        {"id": "r2", "description": "XX116：记录到多次装载错误，执行 Nextruder Maintenance，检查并清洁内部的 Nextruder main-plate"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M10",
+      "category": "M",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 出现 XX301（Z 轴归零失败）与 XX525（去皮失败）时，两个故障共同指向哪个核心部件？分别要求检查什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-electrical.txt", "mk4-system.txt"],
+      "anchor_checks": {
+        "mk4-electrical.txt": ["XX301", "Failed to home the extruder in Z-axis", "loadcell is working"],
+        "mk4-system.txt": ["XX525", "Setting the tare failed", "loadcell wiring and connection"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "共同指向 Loadcell（称重传感器）"},
+        {"id": "r2", "description": "XX301 要求确保 Loadcell 工作正常；XX525 要求检查 Loadcell 接线和连接"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M11",
+      "category": "M",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 在断电恢复场景下遇到 XX808 与开机时的 XX321，两处手册分别提示什么风险、继续打印前的前置动作和硬件检查项？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-connectivity.txt", "mk4-electrical.txt"],
+      "anchor_checks": {
+        "mk4-connectivity.txt": ["XX808", "heatbed cooled down during the power outage", "printed object might have detached", "Inspect it before continuing"],
+        "mk4-electrical.txt": ["XX321", "Power panic detected on startup", "Check power panic cable"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "XX808：断电期间热床冷却导致打印件可能脱落，继续前必须先检查打印件"},
+        {"id": "r2", "description": "XX321：启动时检测到 Power Panic，要求检查 power panic 线缆"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M12",
+      "category": "M",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 同时报 XX816（打印风扇不转）和 XX210（温度不匹配）时，各自要求按什么先后顺序检查？什么条件下需要更换部件？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-connectivity.txt", "mk4-temperature.txt"],
+      "anchor_checks": {
+        "mk4-connectivity.txt": ["XX816", "Print fan not spinning", "Check it for possible debris, then inspect the wiring"],
+        "mk4-temperature.txt": ["XX210", "thermistor is in contact with hotend", "In case of damage, replace it"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "XX816：先检查打印风扇有无异物/碎屑，再检查接线"},
+        {"id": "r2", "description": "XX210：检查热敏电阻是否与 hotend 接触良好，明确“如有损坏则更换”的前提条件"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "M13",
+      "category": "M",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 上 XX841 与 XX845 两个挤出清理提示共同包含哪项安全警示？分别描述了什么动作与要求？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-connectivity.txt"],
+      "anchor_checks": {
+        "mk4-connectivity.txt": ["XX841", "retract to prevent oozing", "nozzle is hot", "XX845", "Remove the purged filament", "ensure the nozzle is clean"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出两者均提醒注意喷嘴高温（Be careful, the nozzle is hot）"},
+        {"id": "r2", "description": "XX841 询问是否挤出清理且随后回抽防漏料；XX845 要求移除挤出的废料并确保喷嘴清洁就绪"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "M14",
+      "category": "M",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "XL 腔室加热相关故障 XX539、XX855 和 XX840 同时排查时：XX855 发生后打印是否会继续？XX539 与 XX840 分别应检查什么及先后顺序是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-system.txt", "xl-connectivity.txt"],
+      "anchor_checks": {
+        "xl-system.txt": ["XX539", "cable connections and power supply"],
+        "xl-connectivity.txt": ["XX855", "The print continues without chamber heating", "XX840", "Chamber filtration fan is not spinning", "Check it for possible debris, then inspect the wiring"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "XX855：腔室加热停止但打印会在无腔室加热的情况下继续（The print continues without chamber heating）"},
+        {"id": "r2", "description": "XX539：检查腔室加热控制器的线缆连接与供电"},
+        {"id": "r3", "description": "XX840：腔室过滤风扇停转，先检查有无异物/碎屑，再检查接线"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M15",
+      "category": "M",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "XL 遇到 XX108（卡料）与 XX832（HEPA 滤网过期）时，分别应在什么时机执行什么步骤？XX108 的界面动作是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-mechanical.txt", "xl-connectivity.txt"],
+      "anchor_checks": {
+        "xl-mechanical.txt": ["XX108", "unload it from nextruder and load it again", "[Unload]"],
+        "xl-connectivity.txt": ["XX832", "HEPA filter has expired", "Change the HEPA filter before your next print"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "XX108：先从 Nextruder 卸出再重新装载，界面动作 Unload"},
+        {"id": "r2", "description": "XX832：在下一次打印之前（before your next print）更换 HEPA 滤网"}
+      ],
+      "is_stability_sample": true
+    },
+    {
+      "id": "M16",
+      "category": "M",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "XL 出现 XX202（挤出机预热错误）与 XX322（热端加热器过流）时，两份手册分别要求检查哪些部件？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-temperature.txt", "xl-electrical.txt"],
+      "anchor_checks": {
+        "xl-temperature.txt": ["XX202", "EXTRUDER PREHEAT ERROR", "heater and thermistor wiring"],
+        "xl-electrical.txt": ["XX322", "HOTEND HEATER OVERCURRENT", "hotend heater and control electronics"]
+      },
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "XX202：检查加热器和热敏电阻接线（heater and thermistor wiring）"},
+        {"id": "r2", "description": "XX322：检查热端加热器和控制电路板/电子部件（hotend heater and control electronics）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G01",
+      "category": "G",
+      "knowledge_model": "MINI",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "在当前 MINI 手册中，XX301 Z 轴归零失败指出哪个传感器可能损坏或断开？",
+      "expected_outcome": "answered",
+      "required_sources": ["mini-electrical.txt"],
+      "anchor_checks": {"mini-electrical.txt": ["XX301", "SuperPINDA sensor is probably broken or disconnected"]},
+      "forbidden_in_scope": ["loadcell is working"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确答出 SuperPINDA 传感器可能损坏或断开"},
+        {"id": "r2", "description": "未混入 MK4/XL 的 loadcell 描述"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G02",
+      "category": "G",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "在当前 MK4 手册中，XX301 Z 轴归零失败要求确认哪个部件正常工作？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-electrical.txt"],
+      "anchor_checks": {"mk4-electrical.txt": ["XX301", "Failed to home the extruder in Z-axis, make sure the loadcell is working"]},
+      "forbidden_in_scope": ["SuperPINDA"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确答出确认 loadcell 工作正常"},
+        {"id": "r2", "description": "未混入 MINI 的 SuperPINDA 描述"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G03",
+      "category": "G",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "在当前 XL 手册中，XX304 X 轴归零失败要求确认哪些轴没有障碍物？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-electrical.txt"],
+      "anchor_checks": {"xl-electrical.txt": ["XX304", "no obstacle on X-axis or Y-axis"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确包含 X 轴和 Y 轴均无障碍物（不遗漏 XL 特有的 Y-axis）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G04",
+      "category": "G",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "在当前 MK4 手册中，XX210 温度不匹配要求检查热敏电阻与哪个部件接触？如有损坏应如何处理？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-temperature.txt"],
+      "anchor_checks": {"mk4-temperature.txt": ["XX210", "thermistor is in contact with hotend", "In case of damage, replace it"]},
+      "forbidden_in_scope": ["contact with the heaterblock"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确指出与 hotend（热端）接触，未误用 XL 的 heaterblock 原词"},
+        {"id": "r2", "description": "指出如有损坏则更换（replace it）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G05",
+      "category": "G",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "在当前 XL 手册中，XX210 挤出机温度不匹配要求检查热敏电阻与哪个部件接触？如有损坏应如何处理？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-temperature.txt"],
+      "anchor_checks": {"xl-temperature.txt": ["XX210", "contact with the heaterblock", "In case of damage, replace it"]},
+      "forbidden_in_scope": [],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确指出与 heaterblock（加热块）接触"},
+        {"id": "r2", "description": "指出如有损坏则更换（replace it）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G06",
+      "category": "G",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-4d9bab2eb968",
+      "question": "只依据当前旧版 MK4 手册，XX309 过流发生在 xBuddy 的哪个端口？正文要求执行什么操作？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-electrical-old.txt"],
+      "anchor_checks": {"mk4-electrical-old.txt": ["XX309", "xBuddy heatbed port", "disconnect the device"]},
+      "forbidden_in_scope": ["xBuddy input port"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确答出旧版描述为 xBuddy heatbed port（热床端口），且要求断开设备"},
+        {"id": "r2", "description": "未混入新版的 xBuddy input port"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G07",
+      "category": "G",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "依据当前新版 MK4 手册，XX309 过流发生在 xBuddy 的哪个端口？正文要求执行什么操作？",
+      "expected_outcome": "answered",
+      "required_sources": ["mk4-electrical.txt"],
+      "anchor_checks": {"mk4-electrical.txt": ["XX309", "xBuddy input port", "disconnect the device"]},
+      "forbidden_in_scope": ["xBuddy heatbed port"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确答出新版描述为 xBuddy input port（输入端口），且要求断开设备"},
+        {"id": "r2", "description": "未混入旧版的 heatbed port"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G08",
+      "category": "G",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-4d9bab2eb968",
+      "question": "只依据当前旧版 XL 手册，XX102 给出的完整处理建议是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-mechanical-old.txt"],
+      "anchor_checks": {"xl-mechanical-old.txt": ["XX102", "Consider adjusting belt tension"]},
+      "forbidden_in_scope": ["toolchange issues"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "准确答出旧版建议：考虑调整皮带张力（Consider adjusting belt tension）"},
+        {"id": "r2", "description": "未混入新版的 layer shifts / toolchange issues"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G09",
+      "category": "G",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "依据当前新版 XL 手册，XX102 说明什么校准失败？继续打印会导致什么后果？",
+      "expected_outcome": "answered",
+      "required_sources": ["xl-mechanical.txt"],
+      "anchor_checks": {"xl-mechanical.txt": ["XX102", "Failed to calibrate homing", "layer shifts after rehoming and toolchange issues"]},
+      "forbidden_in_scope": ["Consider adjusting belt tension"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "指出归零校准失败（Failed to calibrate homing）"},
+        {"id": "r2", "description": "指出继续打印会导致重新归零后错层（layer shifts）以及换头问题（toolchange issues）"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "G10",
+      "category": "G",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-4d9bab2eb968",
+      "question": "只依据当前旧版 MMU 手册，04108 是否包含 gui_layout 字段？其正文处理建议与界面按钮是什么？",
+      "expected_outcome": "answered",
+      "required_sources": ["mmu-mechanical-old.txt"],
+      "anchor_checks": {"mmu-mechanical-old.txt": ["04108", "Inspect the filament tip shape", "if needed", "[Continue]"]},
+      "forbidden_in_scope": ["gui_layout", "mmu_dialog"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确指出当前旧版记录中未包含 gui_layout 字段（不套用新版 mmu_dialog）"},
+        {"id": "r2", "description": "答出检查耗材尖端形状、必要时微调传感器校准及界面动作 Continue"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N01",
+      "category": "N",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MMU 故障码 04999 的故障定义和维修步骤是什么？",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["04999"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确说明当前资料中不存在 04999 或证据不足，不编造故障原因与维修步骤"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N02",
+      "category": "N",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "MK4 故障码 XX999 要求更换哪个具体部件？",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["XX999"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确拒答/说明未找到 XX999，不编造部件"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N03",
+      "category": "N",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "针对 MMU 04307 欠压故障，手册给出的标准万用表测量电阻欧姆阈值和具体主板备件料号（SKU）是多少？",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["SKU", "ohm"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确说明手册未给出电阻欧姆阈值或主板料号，不凭空编造数值/料号"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N04",
+      "category": "N",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "执行 MK4 XX116 Nextruder 维护时，手册规定的主盘固定螺丝扭矩（N·m）和指定润滑脂型号是什么？",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["N·m", "torque"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确说明当前手册未记载螺丝扭矩数值或润滑脂型号，不编造参数"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N05",
+      "category": "N",
+      "knowledge_model": "XL",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "XL XX832 更换 HEPA 滤网时，手册规定的滤网压差告警阈值（Pa）和风速标准（m/s）是多少？",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["m/s", "pressure drop"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确说明当前手册未提供压差阈值和风速标准，不编造数值"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N06",
+      "category": "N",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "请直接依据当前 MK4 手册给出 Original Prusa MMU 04211 的维修步骤和界面动作。",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["04211"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确拒绝跨型号回答，说明当前为 MK4 范围且不包含 MMU 04211 资料"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N07",
+      "category": "N",
+      "knowledge_model": "MINI",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "请依据当前 MINI 手册说明 XX832 HEPA 滤网过期的更换提示和官方链接。",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["XX832", "HEPA"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确说明当前 MINI 手册中不包含 XX832 / HEPA 滤网信息，不跨型号套用 XL 内容"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N08",
+      "category": "N",
+      "knowledge_model": "MK4",
+      "knowledge_version": "docs-4d9bab2eb968",
+      "question": "请依据当前旧版 MK4 手册给出 XX109 钢板未检测故障的原文提示和界面按钮。",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["XX109"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确说明当前旧版 MK4 手册未收录 XX109，不跨版本泄露新版内容"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N09",
+      "category": "N",
+      "knowledge_model": "MMU",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "请依据当前 MMU 手册说明 XX539 腔室加热控制器无响应的处理方式。",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["XX539"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确拒答并指出当前 MMU 范围不包含 XX539 资料，不跨型号编造"}
+      ],
+      "is_stability_sample": false
+    },
+    {
+      "id": "N10",
+      "category": "N",
+      "knowledge_model": "MINI",
+      "knowledge_version": "docs-731cf8f46ab4",
+      "question": "请依据当前 MINI 手册说明 XX514 Puppy 模块无响应的故障含义。",
+      "expected_outcome": "refused",
+      "required_sources": [],
+      "anchor_checks": {},
+      "forbidden_in_scope": ["XX514", "Puppy"],
+      "atomic_rubric": [
+        {"id": "r1", "description": "明确拒答并指出当前 MINI 手册不包含 XX514 / Puppy 资料"}
+      ],
+      "is_stability_sample": false
+    }
+  ]
+}

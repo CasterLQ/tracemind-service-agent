@@ -26,6 +26,17 @@ class RerankResult:
 
     documents: list[Document]
     reason: str | None = None
+    scores: dict[str, float] | None = None
+    provider: str = "chat"
+
+
+class NoOpReranker:
+    """Explicitly disable reranking while preserving the candidate order."""
+
+    async def rerank(self, query: str, documents: list[Document]) -> RerankResult:
+        """Return candidates unchanged with a clear disabled reason."""
+        del query
+        return RerankResult(documents, "RERANK_DISABLED", provider="none")
 
 
 class ChatReranker:
@@ -80,9 +91,12 @@ class ChatReranker:
             reason = exc.code
         event(
             "rerank_finished",
+            provider="chat",
             success=reason is None,
             reason=reason,
             candidates=len(documents),
+            selected=len(result),
+            filtered_out=0,
             latency_ms=round((perf_counter() - started) * 1000, 2),
         )
-        return RerankResult(result, reason)
+        return RerankResult(result, reason, provider="chat")

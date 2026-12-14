@@ -1,7 +1,7 @@
 """Data contracts for ranking without copying untrusted metadata."""
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from langchain_core.documents import Document
 
@@ -26,4 +26,6 @@ class SearchResult:
     effective_mode: str
     fallback_reasons: list[str] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
-    graph: dict = field(default_factory=dict)
+    graph: dict[str, Any] = field(default_factory=dict)
+    rerank_provider: str | None = None
+    rerank_scores: dict[str, float] = field(default_factory=dict)

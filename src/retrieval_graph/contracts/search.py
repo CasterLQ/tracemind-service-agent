@@ -22,3 +22,9 @@ class ContextCompletion(Protocol):
 
     def build_context(self, **kwargs: Any) -> Any: ...
     async def call_context(self, context: Any, *, json_output: bool = False) -> Any: ...
+
+
+class Reranker(Protocol):
+    """Score and reorder an existing candidate list without fabricating evidence."""
+
+    async def rerank(self, query: str, documents: list[Any]) -> Any: ...
