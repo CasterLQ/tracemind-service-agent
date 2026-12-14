@@ -319,7 +319,7 @@ class GraphReader:
                 )
             seed = candidates[0]
             result = traverse(nodes, assertions, seed, request)
-            await access(session, user, kb, lock=True)
+            await access(session, user, kb)
             return {
                 "schema_version": 1,
                 "version_id": version_id,
@@ -399,7 +399,7 @@ class GraphReader:
                 raise AppError(
                     "GRAPH_SOURCE_CHANGED", "图谱证据或原文跨度校验失败。", 409
                 )
-            await access(session, user, kb, lock=True)
+            await access(session, user, kb)
             return {
                 "snapshot_id": snapshot.snapshot_id,
                 "manifest_hash": version.manifest_hash,

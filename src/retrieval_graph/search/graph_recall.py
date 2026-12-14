@@ -57,7 +57,7 @@ class GraphRecall:
                 "GRAPH_SCOPE_REQUIRED", "图谱增强需要明确的型号和手册版本。", 409
             )
         kb, version_id = binding
-        await access(session, actor, kb, lock=True)
+        await access(session, actor, kb)
         version = await session.get(VersionRow, version_id)
         if (
             version is None
@@ -163,7 +163,7 @@ class GraphRecall:
                 chunk_ids = union
                 if len(paths) == 4:
                     break
-            await access(session, actor, kb, lock=True)
+            await access(session, actor, kb)
             return {
                 "paths": paths,
                 "chunk_ids": chunk_ids,
@@ -257,7 +257,7 @@ class GraphRecall:
                         raise AppError(
                             "GRAPH_EVIDENCE_CHANGED", "图谱路径方向已变化。", 409
                         )
-            await access(session, actor, kb, lock=True)
+            await access(session, actor, kb)
 
 
 def tool_paths(tools):

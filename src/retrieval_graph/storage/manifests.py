@@ -29,28 +29,28 @@ def active_config(settings):
     }
 
 
-async def document_facts(session, owner, document_id):
-    """Read ready document/chunk identities under the caller's namespace lock."""
-    doc = await session.scalar(
-        select(DocumentRow)
-        .where(DocumentRow.document_id == document_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+async def document_facts(session, owner, document_id, *, lock=True):
+    """Read ready document/chunk identities, optionally under row locks."""
+    doc_query = select(DocumentRow).where(DocumentRow.document_id == document_id)
+    if lock:
+        doc_query = doc_query.with_for_update().execution_options(
+            populate_existing=True
+        )
+    doc = await session.scalar(doc_query)
     if doc is None or doc.user_id != owner or doc.status != "ready":
         raise AppError("VERSION_NOT_READY", "候选索引未就绪。", 409)
-    chunks = list(
-        await session.scalars(
-            select(ChunkRow)
-            .where(
-                ChunkRow.document_id == doc.document_id,
-                ChunkRow.user_id == owner,
-                ChunkRow.generation == doc.generation,
-            )
-            .order_by(ChunkRow.chunk_id)
-            .with_for_update()
+    chunk_query = (
+        select(ChunkRow)
+        .where(
+            ChunkRow.document_id == doc.document_id,
+            ChunkRow.user_id == owner,
+            ChunkRow.generation == doc.generation,
         )
+        .order_by(ChunkRow.chunk_id)
     )
+    if lock:
+        chunk_query = chunk_query.with_for_update()
+    chunks = list(await session.scalars(chunk_query))
     if not chunks:
         raise AppError("VERSION_NOT_READY", "候选索引没有可核验分块。", 409)
     return {
@@ -172,23 +172,20 @@ def verify_hash(row):
     return row.manifest
 
 
-async def verify_documents(session, manifest):
+async def verify_documents(session, manifest, *, lock=True):
     """Require each pinned SQL generation and chunk hash to still match."""
-    present = set(
-        await session.scalars(
-            select(DocumentRow.document_id)
-            .where(
-                DocumentRow.user_id == "kb:" + manifest["namespace"],
-                DocumentRow.status == "ready",
-            )
-            .with_for_update()
-        )
+    present_query = select(DocumentRow.document_id).where(
+        DocumentRow.user_id == "kb:" + manifest["namespace"],
+        DocumentRow.status == "ready",
     )
+    if lock:
+        present_query = present_query.with_for_update()
+    present = set(await session.scalars(present_query))
     if present != {item["document_id"] for item in manifest["documents"]}:
         raise AppError("CHECK_CHANGED", "索引文档集合与封存清单不同。", 409)
     for item in manifest["documents"]:
         facts = await document_facts(
-            session, "kb:" + manifest["namespace"], item["document_id"]
+            session, "kb:" + manifest["namespace"], item["document_id"], lock=lock
         )
         if any(facts[key] != item[key] for key in facts):
             raise AppError("CHECK_CHANGED", "已封存的文档或分块发生变化。", 409)

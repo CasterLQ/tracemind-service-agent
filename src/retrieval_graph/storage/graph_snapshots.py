@@ -132,14 +132,14 @@ class GraphSnapshots:
         """Borrow the shared transactional metadata lifecycle."""
         self.metadata = metadata
 
-    async def version(self, session, user, kb, version_id):
+    async def version(self, session, user, kb, version_id, *, lock=False):
         """Resolve a currently authorized version and verify its original chunks."""
-        await access(session, user, kb, lock=True)
+        await access(session, user, kb, lock=lock)
         version = await session.get(VersionRow, version_id)
         if version is None or version.knowledge_base_id != kb:
             raise AppError("NOT_FOUND", "知识版本不存在或不可访问。", 404)
         if version.manifest is not None:
-            await verify_documents(session, verify_hash(version))
+            await verify_documents(session, verify_hash(version), lock=lock)
         return version
 
     async def summary(self, user, kb, version_id):
