@@ -8,7 +8,7 @@ from typing import Any, AsyncIterator, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from retrieval_graph.auth_service import audit
@@ -19,7 +19,7 @@ from retrieval_graph.knowledge_service import KnowledgeService
 from retrieval_graph.offline.quality import QualityChecker
 from retrieval_graph.search.hybrid import SearchService
 from retrieval_graph.storage.handoffs import HandoffEventRow, HandoffRow
-from retrieval_graph.storage.knowledge import MemberRow, SourceRow
+from retrieval_graph.storage.knowledge import LibraryRow, MemberRow, SourceRow
 from retrieval_graph.storage.manifests import ensure_legacy_manifest, freeze_initial, require_configuration, verify_documents, verify_hash
 from retrieval_graph.storage.models import (
     DocumentRow,
@@ -303,10 +303,24 @@ class VersionService:
                 return {"current":version}
             if library.published_index != body.expected_current:
                 raise AppError("RELEASE_CHANGED", "在线版本已变化，请刷新后发布。",409)
-            session.add(ReleaseRow(release_id=uuid4().hex,knowledge_base_id=kb,previous_id=library.published_index,target_id=version,actor_id=user, manifest_hash=row.manifest_hash, expected_current=body.expected_current,
+            pointer_match = (
+                LibraryRow.published_index.is_(None)
+                if body.expected_current is None
+                else LibraryRow.published_index == body.expected_current
+            )
+            cas = await session.execute(
+                update(LibraryRow)
+                .where(LibraryRow.knowledge_base_id == kb, pointer_match)
+                .values(published_index=version)
+                .execution_options(synchronize_session=False)
+            )
+            if not getattr(cas, "rowcount", 0):
+                raise AppError("RELEASE_CHANGED", "在线版本已变化，请刷新后发布。", 409)
+            previous_id = library.published_index
+            session.add(ReleaseRow(release_id=uuid4().hex,knowledge_base_id=kb,previous_id=previous_id,target_id=version,actor_id=user, manifest_hash=row.manifest_hash, expected_current=body.expected_current,
                                    review={"manifest_hash":row.review_manifest_hash,"reviewer_id":row.reviewer_id,"note":row.review_note,"reviewed_at":row.reviewed_at.isoformat()+"Z" if row.reviewed_at else None}))
-            audit(session,user,"knowledge_publish",kb,previous=library.published_index,target=version,manifest_hash=row.manifest_hash)
-            library.published_index = version
+            audit(session,user,"knowledge_publish",kb,previous=previous_id,target=version,manifest_hash=row.manifest_hash)
+            await session.refresh(library)
             return {"current":version}
 
     async def feedback(self, user: str, kb: str, body: FeedbackInput) -> dict[str, Any]:
