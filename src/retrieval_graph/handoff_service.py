@@ -7,7 +7,7 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from retrieval_graph.auth_service import audit
@@ -18,6 +18,28 @@ from retrieval_graph.schemas.models import ChatResponse
 from retrieval_graph.storage.handoffs import HandoffEventRow, HandoffRow
 from retrieval_graph.storage.knowledge import LibraryRow, MemberRow
 from retrieval_graph.storage.models import ConversationRow, MessageRow, TurnRow, utcnow
+
+# Declarative HITL state machine: (current_control_mode, action) -> (next_case_status, next_control_mode)
+HANDOFF_TRANSITIONS: dict[tuple[str, str], tuple[str, str]] = {
+    ("ai", "request"): ("waiting", "waiting"),
+    ("waiting", "claim"): ("human", "human"),
+    ("human", "claim"): ("human", "human"),
+    ("waiting", "reply"): ("waiting", "waiting"),
+    ("human", "reply"): ("human", "human"),
+    ("human", "close"): ("closed", "closed"),
+    ("closed", "reopen"): ("waiting", "waiting"),
+    ("closed", "resume_ai"): ("closed", "ai"),
+}
+
+
+def validate_transition(control_mode: str, action: str) -> tuple[str, str]:
+    """Enforce legal HITL control-plane state transitions explicitly."""
+    target = HANDOFF_TRANSITIONS.get((control_mode, action))
+    if target is None:
+        if action == "reply" and control_mode == "closed":
+            raise AppError("HANDOFF_CLOSED", "事项已结案，请重开后补充。", 409)
+        raise AppError("HANDOFF_FORBIDDEN", "当前状态或权限不允许该操作。", 409)
+    return target
 
 
 class HandoffInput(BaseModel):
@@ -141,6 +163,7 @@ class HandoffService:
 
     async def request(self, user: str, kb: str, thread: str, body: HandoffInput) -> dict[str, Any]:
         """Commit a minimal consented snapshot and invalidate any in-flight AI."""
+        interrupted_turn_id: str | None = None
         async with self.metadata.session() as session:
             await self.access(session, user, kb)
             conversation = await self.runtime.conversations._thread(session, session_owner(kb, user), thread)
@@ -150,6 +173,7 @@ class HandoffService:
                     return self.view(case, conversation)
                 if conversation.control_mode != "ai":
                     raise AppError("HANDOFF_EXISTS", "已有交接事项，请查看状态或补充消息。", 409)
+            next_status, next_control = validate_transition(conversation.control_mode, "request")
             question = await session.scalar(select(MessageRow.content).where(MessageRow.thread_id == thread, MessageRow.role == "human").order_by(MessageRow.sequence.desc()).limit(1).with_for_update())
             latest = await session.scalar(select(TurnRow).where(TurnRow.thread_id == thread, TurnRow.status == "completed").order_by(TurnRow.created_at.desc()).limit(1).with_for_update())
             response = latest.response if latest and latest.response else {}
@@ -165,18 +189,25 @@ class HandoffService:
             else:
                 case.version += 1
                 case.summary = summary
-            case.status, case.assignee_id, case.lease_until = "waiting", None, None
+            case.status, case.assignee_id, case.lease_until = next_status, None, None
             if conversation.active_turn_id:
                 turn = await session.scalar(select(TurnRow).where(TurnRow.turn_id == conversation.active_turn_id).with_for_update())
                 if turn and turn.status == "running":
+                    interrupted_turn_id = turn.turn_id
                     turn.status, turn.fence, turn.lease_until = "interrupted", uuid4().hex, utcnow()
                     if turn.pending_calls:
                         turn.tokens_in = turn.tokens_out = None
-            conversation.active_turn_id, conversation.control_mode = None, "waiting"
+            conversation.active_turn_id, conversation.control_mode = None, next_control
             conversation.updated_at = utcnow()
             self.record(session, case, body, user, "request")
             await session.flush()
-            return self.view(case, conversation)
+            result = self.view(case, conversation)
+        if interrupted_turn_id is not None:
+            await self.runtime.progress.record_preempted(
+                session_owner(kb, user), thread, interrupted_turn_id
+            )
+        self.runtime.preempt_thread(thread)
+        return result
 
     async def own(self, user: str, kb: str, thread: str) -> dict[str, Any]:
         """Let members inspect only their own conversation's handoff state."""
@@ -187,12 +218,28 @@ class HandoffService:
             return {"control_mode": conversation.control_mode, "handoff": self.view(case, conversation) if case else None}
 
     async def locked_case(self, session: AsyncSession, user: str, kb: str, case_id: str) -> tuple[HandoffRow, ConversationRow, MemberRow]:
-        """Require requester consent plus current membership or handler capability."""
+        """Enforce Library -> Conversation -> Handoff FOR UPDATE lock order with current reads."""
         member = await self.access(session, user, kb)
-        case = await session.scalar(select(HandoffRow).where(HandoffRow.case_id == case_id, HandoffRow.knowledge_base_id == kb))
-        if case is None or (case.requester_id != user and not member.can_handle):
+        locator = (
+            await session.execute(
+                select(HandoffRow.thread_id, HandoffRow.requester_id).where(
+                    HandoffRow.case_id == case_id, HandoffRow.knowledge_base_id == kb
+                )
+            )
+        ).first()
+        if locator is None or (locator.requester_id != user and not member.can_handle):
             raise AppError("NOT_FOUND", "交接事项不存在或不可访问。", 404)
-        conversation = await self.runtime.conversations._thread(session, session_owner(kb, case.requester_id), case.thread_id)
+        conversation = await self.runtime.conversations._thread(
+            session, session_owner(kb, locator.requester_id), locator.thread_id
+        )
+        case = await session.scalar(
+            select(HandoffRow)
+            .where(HandoffRow.case_id == case_id, HandoffRow.knowledge_base_id == kb)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if case is None:
+            raise AppError("NOT_FOUND", "交接事项不存在或不可访问。", 404)
         return case, conversation, member
 
     async def listing(self, user: str, kb: str, after: str = "") -> dict[str, Any]:
@@ -221,37 +268,52 @@ class HandoffService:
                 raise AppError("HANDOFF_CHANGED", "事项已更新，请刷新后重试。", 409)
             requester = user == case.requester_id
             now = utcnow()
+            next_status, next_control = validate_transition(conversation.control_mode, body.action)
+            next_assignee = case.assignee_id
+            next_lease = case.lease_until
             if body.action == "claim":
-                if not member.can_handle or conversation.control_mode not in {"waiting", "human"}:
+                if not member.can_handle:
                     raise AppError("HANDOFF_FORBIDDEN", "当前状态或权限不允许认领。", 409)
                 old_member = await session.get(MemberRow, (kb, case.assignee_id)) if case.assignee_id else None
                 if case.assignee_id != user and old_member and old_member.can_handle and case.lease_until and case.lease_until > now:
                     raise AppError("HANDOFF_CLAIMED", "事项仍由其他处理人持有。", 409)
-                case.assignee_id, case.lease_until = user, now + timedelta(minutes=30)
-                case.status = conversation.control_mode = "human"
+                next_assignee, next_lease = user, now + timedelta(minutes=30)
             elif body.action in {"reply", "close"}:
                 handler = member.can_handle and case.assignee_id == user and case.lease_until is not None and case.lease_until > now
                 if body.action == "reply" and requester:
-                    if conversation.control_mode not in {"waiting", "human"}:
-                        raise AppError("HANDOFF_CLOSED", "事项已结案，请重开后补充。", 409)
+                    pass
                 elif not handler or conversation.control_mode != "human":
                     raise AppError("HANDOFF_NOT_OWNED", "需先认领或续期，才能回复或结案。", 409)
                 if not body.content:
                     raise AppError("EMPTY_MESSAGE", "回复或结案须填写内容。", 422)
                 if handler:
-                    case.lease_until = now + timedelta(minutes=30)
+                    next_lease = now + timedelta(minutes=30)
                 if body.action == "close":
-                    case.status = conversation.control_mode = "closed"
-                    case.lease_until = None
+                    next_lease = None
             else:
-                if not requester or case.status != "closed" or conversation.control_mode != "closed":
+                if not requester or case.status != "closed":
                     raise AppError("HANDOFF_FORBIDDEN", "仅提问者可在结案后重开或恢复AI。", 409)
                 if body.action == "reopen":
-                    case.status = conversation.control_mode = "waiting"
-                    case.assignee_id, case.lease_until = None, None
-                else:
-                    conversation.control_mode = "ai"
-            case.version += 1
+                    next_assignee, next_lease = None, None
+            cas = await session.execute(
+                update(HandoffRow)
+                .where(
+                    HandoffRow.case_id == case.case_id,
+                    HandoffRow.version == body.expected_version,
+                )
+                .values(
+                    status=next_status,
+                    assignee_id=next_assignee,
+                    lease_until=next_lease,
+                    version=body.expected_version + 1,
+                    updated_at=now,
+                )
+                .execution_options(synchronize_session=False)
+            )
+            if not getattr(cas, "rowcount", 0):
+                raise AppError("HANDOFF_CHANGED", "事项已更新，请刷新后重试。", 409)
+            await session.refresh(case)
+            conversation.control_mode = next_control
             conversation.updated_at = now
             self.record(session, case, body, user, body.action)
             return self.view(case, conversation)

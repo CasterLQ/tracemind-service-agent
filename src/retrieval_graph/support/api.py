@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, Header
 
 from retrieval_graph.errors import AppError
 from retrieval_graph.observability import span
-from retrieval_graph.support.graph import drive
+from retrieval_graph.support.graph import drive, resume_approval
 from retrieval_graph.support.schemas import ReplyRequest, RunRequest
 from retrieval_graph.support.service import SupportService
 
@@ -72,18 +72,20 @@ def register_support(
     async def confirm(
         action_id: str,
         user: str = Depends(current_user),
-        store: SupportService = Depends(service),
+        active: Any = Depends(active_runtime),
+        _store: SupportService = Depends(service),
     ) -> dict[str, Any]:
         with span("support.confirm"):
-            return await store.confirm(user, action_id)
+            return await resume_approval(active, user, action_id, "confirm")
 
     @app.post("/api/support/actions/{action_id}/cancel")
     async def cancel(
         action_id: str,
         user: str = Depends(current_user),
-        store: SupportService = Depends(service),
+        active: Any = Depends(active_runtime),
+        _store: SupportService = Depends(service),
     ) -> dict[str, Any]:
-        return await store.cancel(user, action_id)
+        return await resume_approval(active, user, action_id, "cancel")
 
     @app.get("/api/support/tickets/{ticket_id}")
     async def ticket(

@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from retrieval_graph.context.builder import BuiltContext, ContextBuilder
 from retrieval_graph.context.calls import CallBudget, current_budget
+from retrieval_graph.contracts.search import Reranker
 from retrieval_graph.errors import AppError
 from retrieval_graph.graph_context import current_execution
 from retrieval_graph.knowledge_identity import knowledge_owner
@@ -54,6 +55,7 @@ class QueryService:
         checkpointer: BaseCheckpointSaver[Any] | None = None,
         chat: ChatClient | None = None,
         embedding: EmbeddingClient | None = None,
+        reranker: Reranker | None = None,
     ) -> None:
         """Bind the authoritative metadata and replaceable external boundaries."""
         self.settings = settings
@@ -61,11 +63,14 @@ class QueryService:
         self.vectors = vectors
         self.provider = provider
         self._chat_client, self._embedding_client = chat, embedding
+        self._reranker: Reranker | None = reranker
+        self._cross_encoder: Any = None
         self.instance_id = uuid4().hex
         self.rate_limiter = RateLimiter(settings)
         self.observability = Observer(settings)
         self.mcp_reader = MCPReader(settings, metadata)
         self.thread_locks: dict[str, asyncio.Lock] = {}
+        self.active_turn_tasks: dict[str, asyncio.Task[Any]] = {}
         self.conversations = ConversationStore(metadata)
         self.progress = ProgressStore(metadata, self.conversations)
         self.memories = self.conversations.memories
@@ -88,6 +93,24 @@ class QueryService:
             else self.provider
         )
 
+    def get_reranker(self) -> Reranker:
+        """Resolve the configured reranker while keeping chat mode as default."""
+        if self._reranker is not None:
+            return self._reranker
+        if self.settings.rerank_provider == "none":
+            from retrieval_graph.search.rerank import NoOpReranker
+
+            return NoOpReranker()
+        if self.settings.rerank_provider == "cross_encoder":
+            if self._cross_encoder is None:
+                from retrieval_graph.search.cross_encoder import CrossEncoderReranker
+
+                self._cross_encoder = CrossEncoderReranker(self.settings)
+            return self._cross_encoder  # type: ignore[no-any-return]
+        from retrieval_graph.search.rerank import ChatReranker
+
+        return ChatReranker(self)  # type: ignore[arg-type]
+
     async def open(self) -> None:
         """Require a real saver unless a test explicitly injects another one."""
         from retrieval_graph.graph import build_graph
@@ -95,6 +118,14 @@ class QueryService:
         if self.checkpoints is None:
             self.checkpoints = await CheckpointAdapter.open(self.settings)
         self.app_graph = build_graph(self.checkpoints)
+
+    def preempt_thread(self, thread_id: str) -> bool:
+        """Immediately cancel an in-flight AI task in this process after human takeover."""
+        task = self.active_turn_tasks.get(thread_id)
+        if task is not None and not task.done():
+            task.cancel()
+            return True
+        return False
 
     def build_context(
         self,
@@ -436,6 +467,7 @@ class QueryService:
         """Close all owned dependencies without skipping later cleanup."""
         await asyncio.gather(
             *([self.checkpoints.close()] if self.checkpoints is not None else []),
+            *([self._cross_encoder.close()] if self._cross_encoder is not None else []),
             self.metadata.close(),
             self.vectors.close(),
             *(

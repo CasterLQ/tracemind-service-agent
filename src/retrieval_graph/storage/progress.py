@@ -19,12 +19,22 @@ TYPES = {
     "tool_finished",
     "evidence_checked",
     "graph_retrieved",
+    "preempted",
     "terminal",
 }
 TEXT_VALUES = {
     "stage": {"route", "verify"},
     "tool": {"search_knowledge", "read_chunk", "rejected"},
-    "status": {"running", "completed", "retrying", "sufficient", "insufficient", "used", "fallback"},
+    "status": {
+        "running",
+        "completed",
+        "retrying",
+        "sufficient",
+        "insufficient",
+        "used",
+        "fallback",
+        "human_takeover",
+    },
     "outcome": {
         "answered",
         "needs_clarification",
@@ -133,6 +143,44 @@ class ProgressStore:
                 await self.append(claim, event_type, payload)
         except (AppError, TimeoutError):
             event("progress_unavailable", turn_id=claim.turn_id)
+
+    async def record_preempted(
+        self, user: str, thread_id: str, turn_id: str
+    ) -> dict[str, Any] | None:
+        """Append a structured human-takeover interruption event to an in-flight turn."""
+        try:
+            async with self.metadata.session() as session:
+                await self.conversations._thread(session, user, thread_id)
+                row = await session.scalar(
+                    select(TurnRow)
+                    .where(TurnRow.turn_id == turn_id, TurnRow.user_id == user)
+                    .with_for_update()
+                )
+                if row is None or row.status == "completed":
+                    return None
+                last = await session.scalar(
+                    select(TurnEventRow)
+                    .where(TurnEventRow.turn_id == turn_id)
+                    .order_by(TurnEventRow.sequence.desc())
+                    .limit(1)
+                    .with_for_update()
+                )
+                if last is not None and last.event_type in {"terminal", "preempted"}:
+                    return public_event(last)
+                sequence = last.sequence + 1 if last else 1
+                if sequence > 200:
+                    return None
+                row_event = TurnEventRow(
+                    turn_id=turn_id,
+                    sequence=sequence,
+                    event_type="preempted",
+                    payload={"status": "human_takeover"},
+                )
+                session.add(row_event)
+                await session.flush()
+                return public_event(row_event)
+        except AppError:
+            return None
 
     async def list_after(
         self,

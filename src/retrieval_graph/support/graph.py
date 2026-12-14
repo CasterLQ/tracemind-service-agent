@@ -5,10 +5,14 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from contextlib import suppress
+from hashlib import sha256
 from time import perf_counter
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 from sqlalchemy import select
 
@@ -37,11 +41,41 @@ RULES = """你是知迹服务助手，必须只使用当前用户工具返回的
 
 
 class SupportState(TypedDict):
-    """Keep the active SQL run identifier and a validated model decision."""
+    """Keep the active SQL run identifier, model decision, and HITL approval payload."""
 
     run_id: str
     decision: dict[str, Any]
     stop: bool
+    pending_action_id: str | None
+    pending_summary: str
+    approval_outcome: dict[str, Any] | None
+
+
+def support_checkpoint_key(user: str, run_id: str) -> str:
+    """Derive a server-owned checkpoint thread ID for one support run."""
+    return "tracemind_" + sha256(f"support:{user}:{run_id}".encode()).hexdigest()
+
+
+def _support_saver(runtime: QueryService) -> Any:
+    """Reuse the authoritative MySQL/test checkpointer without bypassing chat fences."""
+    if runtime.checkpoints is not None and hasattr(runtime.checkpoints, "saver"):
+        return runtime.checkpoints.saver
+    fallback = getattr(runtime, "_support_saver", None)
+    if fallback is None:
+        fallback = InMemorySaver()
+        setattr(runtime, "_support_saver", fallback)
+    return fallback
+
+
+async def _cleanup_support_checkpoint(runtime: QueryService, key: str) -> None:
+    """Remove completed support HITL checkpoints without failing the committed action."""
+    with suppress(Exception):
+        if runtime.checkpoints is not None:
+            await runtime.checkpoints.delete_owned([key])
+        else:
+            saver = getattr(runtime, "_support_saver", None)
+            if saver is not None and hasattr(saver, "adelete_thread"):
+                await saver.adelete_thread(key)
 
 
 async def drive(
@@ -198,8 +232,12 @@ async def drive(
                         "缺少设备或有效故障资料，未生成工单。",
                         409,
                     )
-                await service.prepare(user, run_id, args.summary, refs, facts)
-                return {"stop": True}
+                prepared = await service.prepare(user, run_id, args.summary, refs, facts)
+                return {
+                    "stop": True,
+                    "pending_action_id": prepared["action_id"],
+                    "pending_summary": args.summary,
+                }
             if (
                 name in {"get_device", "get_device_history"}
                 and decision.arguments.get("asset_code") != asset_code
@@ -229,14 +267,51 @@ async def drive(
             if d.metadata["generation"] == refs[d.metadata["chunk_id"]]["generation"]
         ]
 
+    async def approval_gate(state: SupportState) -> dict[str, Any]:
+        """Pause via LangGraph interrupt() until explicit human confirm or cancel resumes."""
+        action_id = state.get("pending_action_id")
+        if not action_id:
+            return {}
+        human_decision = interrupt(
+            {
+                "kind": "service_ticket_approval",
+                "run_id": state["run_id"],
+                "action_id": action_id,
+                "asset_code": asset_code,
+                "summary": state.get("pending_summary", ""),
+            }
+        )
+        verb = (
+            human_decision.get("decision")
+            if isinstance(human_decision, dict)
+            else str(human_decision)
+        )
+        if verb == "confirm":
+            outcome = await service.confirm(user, action_id)
+        elif verb == "cancel":
+            outcome = await service.cancel(user, action_id)
+        else:
+            raise AppError("ACTION_INVALID", "人工审批指令无效。", 422)
+        return {"approval_outcome": outcome}
+
+    def route_after_act(state: SupportState) -> str:
+        if state.get("pending_action_id"):
+            return "approval_gate"
+        return END if state["stop"] else "decide"
+
     builder = StateGraph(SupportState)
     builder.add_node("decide", decide)
     builder.add_node("act", act)
+    builder.add_node("approval_gate", approval_gate)
     builder.add_edge(START, "decide")
     builder.add_edge("decide", "act")
-    builder.add_conditional_edges(
-        "act", lambda state: END if state["stop"] else "decide"
-    )
+    builder.add_conditional_edges("act", route_after_act)
+    builder.add_edge("approval_gate", END)
+    ckpt_key = support_checkpoint_key(user, run_id)
+    config = {
+        "configurable": {"thread_id": ckpt_key, "checkpoint_ns": ""},
+        "recursion_limit": 18,
+    }
     try:
         with runtime.observability.activate(), span("support.run"):
             async with asyncio.timeout(120):
@@ -244,9 +319,21 @@ async def drive(
                     "run_id": run_id,
                     "decision": {},
                     "stop": False,
+                    "pending_action_id": None,
+                    "pending_summary": "",
+                    "approval_outcome": None,
                 }
-                compiled: Any = builder.compile()
-                await compiled.ainvoke(initial, config={"recursion_limit": 18})
+                compiled: Any = builder.compile(checkpointer=_support_saver(runtime))
+                await compiled.ainvoke(initial, config=config)
+                paused = await compiled.aget_state(config)
+                if paused.next:
+                    event(
+                        "support_hitl_interrupted",
+                        run_id=run_id,
+                        action_id=paused.values.get("pending_action_id"),
+                    )
+                else:
+                    await _cleanup_support_checkpoint(runtime, ckpt_key)
     except (AppError, ValidationError, TimeoutError) as exc:
         code = (
             exc.code
@@ -301,3 +388,85 @@ async def drive(
             latency_ms=round((perf_counter() - started) * 1000, 2),
         )
     return await service.run(user, run_id)
+
+
+async def resume_approval(
+    runtime: QueryService,
+    user: str,
+    action_id: str,
+    decision: Literal["confirm", "cancel"],
+) -> dict[str, Any]:
+    """Resume a paused LangGraph interrupt() checkpoint or fall back to direct SQL action."""
+    from retrieval_graph.support.models import ActionRow
+
+    service = SupportService(runtime.metadata)
+    run_id: str | None = None
+    with suppress(AppError):
+        async with runtime.metadata.session() as session:
+            action_row = await service.owned(session, ActionRow, user, action_id)
+            run_id = action_row.run_id
+
+    if run_id is not None:
+        ckpt_key = support_checkpoint_key(user, run_id)
+        config = {"configurable": {"thread_id": ckpt_key, "checkpoint_ns": ""}}
+
+        async def _noop(state: SupportState) -> dict[str, Any]:
+            return {}
+
+        async def approval_gate(state: SupportState) -> dict[str, Any]:
+            human_decision = interrupt(
+                {
+                    "kind": "service_ticket_approval",
+                    "run_id": state.get("run_id", run_id),
+                    "action_id": state.get("pending_action_id", action_id),
+                    "summary": state.get("pending_summary", ""),
+                }
+            )
+            verb = (
+                human_decision.get("decision")
+                if isinstance(human_decision, dict)
+                else str(human_decision)
+            )
+            if verb == "confirm":
+                outcome = await service.confirm(user, action_id)
+            elif verb == "cancel":
+                outcome = await service.cancel(user, action_id)
+            else:
+                raise AppError("ACTION_INVALID", "人工审批指令无效。", 422)
+            return {"approval_outcome": outcome}
+
+        builder = StateGraph(SupportState)
+        builder.add_node("decide", _noop)
+        builder.add_node("act", _noop)
+        builder.add_node("approval_gate", approval_gate)
+        builder.add_edge(START, "decide")
+        builder.add_edge("decide", "act")
+        builder.add_edge("act", "approval_gate")
+        builder.add_edge("approval_gate", END)
+        compiled: Any = builder.compile(checkpointer=_support_saver(runtime))
+        state = await compiled.aget_state(config)
+        if state.next and "approval_gate" in state.next:
+            resumed = await compiled.ainvoke(
+                Command(
+                    resume={
+                        "decision": decision,
+                        "actor": user,
+                        "action_id": action_id,
+                    }
+                ),
+                config=config,
+            )
+            outcome = resumed.get("approval_outcome")
+            if outcome is not None:
+                await _cleanup_support_checkpoint(runtime, ckpt_key)
+                event(
+                    "support_hitl_resumed",
+                    run_id=run_id,
+                    action_id=action_id,
+                    decision=decision,
+                )
+                return dict(outcome)
+
+    if decision == "confirm":
+        return await service.confirm(user, action_id)
+    return await service.cancel(user, action_id)
